@@ -25,4 +25,9 @@ done
 sleep 14
 exec 3>&-
 pkill -P $$ 2> /dev/null
-rm -rf "$folder"
+# The services that each window started for itself.
+for service in $(grep -lsz "^XDG_RUNTIME_DIR=$folder\$" /proc/[0-9]*/environ | cut -d/ -f3); do kill "$service" 2> /dev/null; done
+sleep 0.5
+# A desktop mounts folders of its own here, which must not be deleted from.
+for mount in "$folder/doc" "$folder/gvfs"; do while fusermount3 -uz "$mount" 2> /dev/null; do :; done; done
+rm -rf --one-file-system "$folder"

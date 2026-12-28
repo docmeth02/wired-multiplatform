@@ -147,7 +147,7 @@ struct WindowChat: View {
 					LazyVStack(alignment: .leading, spacing: 5) {
 						ForEach(chat.transcript.entries) { entry in
 							HStack(alignment: .firstTextBaseline, spacing: 8) {
-								Text(entry.date, format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary)
+								Text(entry.date, format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
 								line(entry)
 							}
 							.contextMenu {

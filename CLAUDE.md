@@ -11,9 +11,10 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 | | |
 |---|---|
 | Core on Linux | builds with the unchanged client sources of v2.0-beta2 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
+| Linux on Intel | a laptop with Ubuntu 26.04: all 122 tests of `libwired` pass, `run-probe.sh` too, and the window works on a virtual screen (184 MB with 1,000 lines). It was not seen on a real screen yet. Of the server tests 413 pass; four in `test_ipv6.py` fail, because they expect `localhost` to lead to `::1`, which it doesn't on Ubuntu |
 | `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 92 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
 | Core on Windows | builds with the unchanged client sources of v2.0-beta2. `windows-probe.sh` passes: the same as on Linux, but in English, since it has no window and with that no TepUI |
-| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing and for the default button of a form. On all systems: a file type has no description instead of its identifier |
+| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing and for the default button of a form. On all systems: a file type has no description instead of its identifier, and buttons with a stored closure as action are translated |
 | Window with the sources of 2.0 | works on Linux and Windows (`docs/images`): the start page of the Mac app to connect, chat with coloured names and links, news, files, accounts, in the language of the system. In the VM a chat of 1,000 lines scrolls with 55 to 59 pictures a second in a release build (95 % of the gaps below 26 ms) and needs 218 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
 | ZIP for Windows | 140 MB, unpacked 402 MB. Starts without Swift, .NET or MSYS2 in the path, and connects from the start page with the keyboard. Only tried in the VM, with Defender turned off |
 | `wired`, branch `libwired-windows` | v2.0-beta2, the port and an include that new versions of Clang need |
@@ -112,4 +113,4 @@ The last one uses the mouse of the test machine, so nobody else may. `scripts/wi
 
 `windows.sh` runs PowerShell from stdin there, `windows-bash.sh` a script in MSYS2.
 
-The window needs a checkout of TepUI: `TEPUI=<folder> WIRED_BUILD=/b swift build --build-system native -j 1`. With more jobs TepUI needs over 5 GB of memory.
+The window needs a checkout of TepUI: `TEPUI=<folder> WIRED_BUILD=/b swift build --build-system native -j 1`. With more jobs TepUI needs over 5 GB of memory; with `-j 2` it just fits into the 7 GB of the laptop. Ubuntu needs the packages of the `Dockerfile` and `libedit-dev` for `wire`; Swift comes from swift.org.
