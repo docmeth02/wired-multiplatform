@@ -8,16 +8,7 @@ struct TranscriptView: View {
 	var firstUnreadID: Transcript.Entry.ID?
 	let controller: TranscriptController
 
-	private struct Metrics: Equatable {
-		var offset = 0.0
-		var height = 0.0
-		var contentHeight = 0.0
-
-		var isAtEnd: Bool { offset + height >= contentHeight - 10 }
-	}
-
 	@State private var position = ScrollPosition(edge: .bottom)
-	@State private var metrics = Metrics()
 
 	var body: some View {
 		let entries = transcript.entries
@@ -39,18 +30,17 @@ struct TranscriptView: View {
 		}
 		.defaultScrollAnchor(.bottom)
 		.scrollPosition($position)
-		.onScrollGeometryChange(for: Metrics.self) { geometry in
-			Metrics(offset: geometry.contentOffset.y, height: geometry.containerSize.height, contentHeight: geometry.contentSize.height)
+		.onScrollGeometryChange(for: TranscriptController.Metrics.self) { geometry in
+			TranscriptController.Metrics(offset: geometry.contentOffset.y, height: geometry.containerSize.height, contentHeight: geometry.contentSize.height)
 		} action: { _, new in
 			// There is no size before the first layout.
-			guard new.height > 0 else { return }
-
-			metrics = new
-			controller.moved(to: new.offset, isAtEnd: new.isAtEnd)
+			if new.height > 0 {
+				controller.moved(to: new)
+			}
 		}
 		.onAppear {
 			if !controller.isAtEnd {
-				position.scrollTo(y: controller.offset)
+				position.scrollTo(y: controller.metrics.offset)
 			}
 		}
 		.onChange(of: controller.request) { scroll(to: controller.request.target) }
@@ -59,6 +49,7 @@ struct TranscriptView: View {
 	}
 
 	private func scroll(to target: TranscriptController.Target) {
+		let metrics = controller.metrics
 		// A line of the old page stays visible.
 		let page = max(metrics.height - 40, 40)
 

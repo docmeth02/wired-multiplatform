@@ -8,6 +8,15 @@ final class TranscriptController {
 		case start, end, pageUp, pageDown
 	}
 
+	/// Where the view is in the text.
+	struct Metrics: Equatable {
+		var offset = 0.0
+		var height = 0.0
+		var contentHeight = 0.0
+
+		var isAtEnd: Bool { offset + height >= contentHeight - 10 }
+	}
+
 	struct Request: Equatable {
 		var number = 0
 		var target = Target.end
@@ -17,8 +26,8 @@ final class TranscriptController {
 
 	/// Whether the user sees the end of the text, where new lines appear.
 	@ObservationIgnored private(set) var isAtEnd = true
-	/// How far down the user has read, unless that is the end.
-	@ObservationIgnored private(set) var offset = 0.0
+	/// Not observed: it changes with every step of scrolling, for which the text needn't be made again.
+	@ObservationIgnored private(set) var metrics = Metrics()
 	@ObservationIgnored private let didReachEnd: () -> Void
 
 	/// `didReachEnd` is called whenever the user sees the end of the text.
@@ -35,9 +44,9 @@ final class TranscriptController {
 	}
 
 	/// The view tells where it is.
-	func moved(to offset: Double, isAtEnd: Bool) {
-		self.offset = offset
-		self.isAtEnd = isAtEnd
+	func moved(to metrics: Metrics) {
+		self.metrics = metrics
+		isAtEnd = metrics.isAtEnd
 
 		if isAtEnd {
 			didReachEnd()

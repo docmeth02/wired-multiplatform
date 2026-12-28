@@ -51,7 +51,8 @@ use 103 quit Chat 0 "mousemove 918 27 click 1" "key Escape" "mousemove 918 27 cl
 wait $first $second $third
 use 104 person-menu Chat 0 "mousemove 751 123 click 3" & first=$!
 use 105 profile Start 0 "mousemove 98 610 click 1" & second=$!
-use 106 person-info Chat 0 "mousemove 751 123 click 3" "mousemove 722 244 click 1" & third=$!
+# The menu closes when others come or go, so this waits until the two windows before have ended.
+use 106 person-info Chat 0 "sleep 4" "mousemove 751 123 click 3" "mousemove 722 244 click 1" & third=$!
 wait $first $second $third
 # Three lines, of which up brings back the first. A field with two lines is higher.
 use 107 chat-history Chat 0 "mousemove 520 612 click 1" "type --delay 40 first" "key Return" "type --delay 40 second" "key Return" "key Up" "key Up" & first=$!
