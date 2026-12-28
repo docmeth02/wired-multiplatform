@@ -22,7 +22,7 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 ## Plan
 
-Goal: the client on Windows and Linux. No server on Windows, no port of the server app. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
+Goal: the client on Windows and Linux. The server on Windows was asked for and is looked at again after preview 1, see below; until then no work on it. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
 
 1. **Trial on Windows**, with the sources of v2.0-beta2. Each step can end it:
    1. *Done.* Swift loads `libwired` as a DLL built with MinGW.
@@ -32,6 +32,7 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 
    The server is a throwaway one with made-up accounts on the development Mac. After each round: a short report with images, then go on unless stopped. At the end the user tries a ZIP on a real Windows 11 PC, with Defender turned on.
 2. **Preview 1** for both systems: connecting, bookmarks, passwords, chat, private messages, user list, news, notifications.
+   Then **the server on Windows is discussed again**: only `wired` as a service, or also an app like Wired Server on the Mac. The port of `libwired` is a start, but leaves out what only servers need. To find out first: signals (they reload the settings and end the server), running in the background, rights of files and links in the shared folder, names that Windows doesn't allow, waiting for several sockets at once, and the server tests on Windows.
 3. **Later previews:** files and transfers.
 4. **After 2.1:** move the submodule to its sources, add boards, stored history, pictures and formatting. Then the MVP is complete. Accounts and other administration follow.
 
