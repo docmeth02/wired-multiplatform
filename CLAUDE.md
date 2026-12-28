@@ -13,8 +13,9 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 | Core on Linux | builds with the unchanged client sources of v2.0-beta2 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
 | `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 92 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
 | Core on Windows | builds with the unchanged client sources of v2.0-beta2. `windows-probe.sh` passes: the same as on Linux, but in English, since it has no window and with that no TepUI |
-| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing. On all systems: a file type has no description instead of its identifier |
-| Window with the sources of 2.0 | works on Linux and Windows (`docs/images`): the start page of the Mac app to connect, chat with coloured names and links, news, files, accounts, in the language of the system. In the VM a chat of 1,000 lines scrolls with about 40 pictures a second (95 % of the gaps below 85 ms) and needs 211 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
+| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing and for the default button of a form. On all systems: a file type has no description instead of its identifier |
+| Window with the sources of 2.0 | works on Linux and Windows (`docs/images`): the start page of the Mac app to connect, chat with coloured names and links, news, files, accounts, in the language of the system. In the VM a chat of 1,000 lines scrolls with 55 to 59 pictures a second in a release build (95 % of the gaps below 26 ms) and needs 218 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
+| ZIP for Windows | 140 MB, unpacked 402 MB. Starts without Swift, .NET or MSYS2 in the path, and connects from the start page with the keyboard. Only tried in the VM, with Defender turned off |
 | `wired`, branch `libwired-windows` | v2.0-beta2, the port and an include that new versions of Clang need |
 
 **Next:** try the ZIP on a real PC.
@@ -61,6 +62,7 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 - The stand-ins for 2.1 (pictures, link addresses, rights) were removed for 2.0. They are in the research worktree, branch `multiplatform` of the `wired` repository on the development Mac, uncommitted.
 - Foundation knows neither the language nor, unless it is in English, the time zone of Windows. TepUI finds them out; `Sources/Portable/Formats.swift` gives them to what the shared sources format themselves.
 - Bookmarks have no passwords yet, and the window shows one server. The emoji panel of Windows is not tested.
+- The ZIP is large: onnxruntime and DirectML come along with the Windows App SDK, though nothing uses them.
 - Pull requests to `wired` that wait for a decision: [1](https://github.com/docmeth02/wired/pull/1) wakes every waiting thread when a socket is closed on Windows; [2](https://github.com/docmeth02/wired/pull/2) reports unknown server names as errors on Windows and refuses negative numbers for unsigned ones.
 
 ## Rules
@@ -105,7 +107,7 @@ TEPUI=C:/tepui/src SCRATCH=C:/b/ww scripts/windows-swift.sh --product WiredWindo
 WIRED_LINES=1000 WIRED_ACTIONS=scripts/chat-actions.ps1 scripts/windows-window.sh <build folder of wired> <folder for images> Chat
 ```
 
-The last one uses the mouse of the test machine, so nobody else may. `scripts/windows-zip.sh <file.zip>` puts everything into a folder that needs nothing else.
+The last one uses the mouse of the test machine, so nobody else may. `scripts/windows-zip.sh <file.zip>` puts everything into a folder that needs nothing else, and `WIRED_APP` lets the script before it use the unpacked app.
 
 `windows.sh` runs PowerShell from stdin there, `windows-bash.sh` a script in MSYS2.
 

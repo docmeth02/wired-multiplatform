@@ -3,7 +3,8 @@
 # page: windows-window.sh <build folder of wired> <folder for images> [page]...
 # Needs the user signed in there, windows-swift.sh with TEPUI=C:/tepui/src SCRATCH=C:/b/ww, and TepUI's launcher.
 # The page Start, which has to be the last one, is that to connect.
-# WIRED_ACTIONS is a file with PowerShell commands to run before the image, such as scripts/chat-actions.ps1.
+# WIRED_ACTIONS is a file with PowerShell commands to run before the image, such as scripts/chat-actions.ps1 or, for the page Start, scripts/connect-actions.ps1.
+# WIRED_APP is a finished app there to use instead, such as that of windows-zip.sh. It finds none of the tools.
 # WIRED_LINES is the number of lines to add to the chat, to see how it copes with them.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -36,11 +37,21 @@ public static class Screen2 {
 \$launcher = Get-ChildItem C:\\tepui\\src\\Sources\\TepWinUI\\WinUIHost\\TepWinUI.Launcher\\bin\\x64\\Release -Recurse -Filter TepWinUI.Launcher.exe | Select-Object -First 1
 \$env:Path = "\$(\$window.DirectoryName);C:\\b\\wired-build\\libwired;" + [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 \$env:TEPUI_ASSETS_DIR = 'C:\b\wm\wired\WiredMac'
+\$program = \$launcher.FullName
+\$arguments = '--dll', \$window.FullName, '--entry', 'wired_window_create_session', '--title', '"Wired Classic"'
+if ('${WIRED_APP:-}') {
+	\$program = '${WIRED_APP:-}'
+	\$arguments = @('--title', '"Wired Classic"')
+	\$env:Path = "\$env:SystemRoot\System32;\$env:SystemRoot"
+	Remove-Item Env:TEPUI_ASSETS_DIR, Env:SDKROOT -ErrorAction SilentlyContinue
+}
+\$address = '127.0.0.1:$port'
 \$env:WIRED_ADDRESS = '127.0.0.1:$port'; \$env:WIRED_LOGIN = 'admin'; \$env:WIRED_PASSWORD = 'secret'; \$env:WIRED_LINES = '${WIRED_LINES:-0}'
+Remove-Item C:\\b\\window-*.png
 foreach (\$page in '$*' -split ' ') {
 	\$env:WIRED_PAGE = \$page
 	if (\$page -eq 'Start') { Remove-Item Env:WIRED_ADDRESS }
-	\$process = Start-Process \$launcher.FullName -ArgumentList '--dll', \$window.FullName, '--entry', 'wired_window_create_session', '--title', '"Wired Classic"' -PassThru -RedirectStandardError "C:\\b\\\$page.err" -RedirectStandardOutput "C:\\b\\\$page.out"
+	\$process = Start-Process \$program -ArgumentList \$arguments -PassThru -RedirectStandardError "C:\\b\\\$page.err" -RedirectStandardOutput "C:\\b\\\$page.out"
 	\$handle = \$process.Handle
 	for (\$i = 0; \$i -lt 60 -and -not \$process.HasExited; \$i++) { \$process.Refresh(); if (\$process.MainWindowHandle -ne 0) { break }; Start-Sleep -Milliseconds 200 }
 	Start-Sleep -Seconds 5
@@ -49,7 +60,7 @@ foreach (\$page in '$*' -split ' ') {
 		\$process.Refresh()
 		[Screen2]::SetForegroundWindow(\$process.MainWindowHandle) | Out-Null
 		Start-Sleep -Milliseconds 700
-$(cat "${WIRED_ACTIONS:-/dev/null}")
+$([ -z "${WIRED_ACTIONS:-}" ] || cat "$here/windows-input.ps1" "$WIRED_ACTIONS")
 		\$r = New-Object Screen2+Rect
 		[Screen2]::DwmGetWindowAttribute(\$process.MainWindowHandle, 9, [ref] \$r, 16) | Out-Null
 		\$image = New-Object Drawing.Bitmap (\$r.Right - \$r.Left), (\$r.Bottom - \$r.Top)
