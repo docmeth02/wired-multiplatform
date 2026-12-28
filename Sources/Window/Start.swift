@@ -5,22 +5,24 @@ import SwiftUI
 import TepWinUI
 import WinSDK
 
-/// Called by TepWinUI.Launcher.exe, which has the window. Scripts have the server and the account in the environment.
+extension StartConnection {
+	static let given: StartConnection? = {
+		let environment = ProcessInfo.processInfo.environment
+
+		return environment["WIRED_ADDRESS"].map { address in
+			StartConnection(address: address, login: environment["WIRED_LOGIN"] ?? "", password: environment["WIRED_PASSWORD"] ?? "",
+				page: environment["WIRED_PAGE"] ?? "")
+		}
+	}()
+}
+
+/// Called by TepWinUI.Launcher.exe, which has the window.
 @_cdecl("wired_window_create_session")
 public func createWiredWindowSession() -> UInt64 {
 	TepUIThread.withUIThread {
-		let environment = ProcessInfo.processInfo.environment
 		writeErrorsToFile()
 
-		let model = WindowModel()
-
-		model.page = environment["WIRED_PAGE"].flatMap(WindowPage.init) ?? .chat
-
-		if let address = environment["WIRED_ADDRESS"] {
-			Task { await model.connect(to: address, login: environment["WIRED_LOGIN"] ?? "", password: environment["WIRED_PASSWORD"] ?? "") }
-		}
-
-		return TepWinUISessionRegistry.shared.createSession { WindowView(model: model) }
+		return TepWinUISessionRegistry.shared.createAppSession(WindowApp())
 	} ?? 0
 }
 
@@ -43,23 +45,21 @@ private func writeErrorsToFile() {
 #else
 import TepGTK
 
+extension StartConnection {
+	static let given: StartConnection? = {
+		let arguments = CommandLine.arguments
+
+		return arguments.count > 3 ? StartConnection(address: arguments[1], login: arguments[2], password: arguments[3],
+			page: arguments.count > 4 ? arguments[4] : "") : nil
+	}()
+}
+
 @main @MainActor
 struct WiredWindow {
 	static func main() {
-		let arguments = CommandLine.arguments
-		let model = WindowModel()
+		let host = GTK4AppHost(applicationID: "com.zanka.wired.Window", title: "Wired Classic")
 
-		if arguments.count > 4, let page = WindowPage(rawValue: arguments[4]) {
-			model.page = page
-		}
-
-		if arguments.count > 3 {
-			Task { await model.connect(to: arguments[1], login: arguments[2], password: arguments[3]) }
-		}
-
-		let host = GTK4AppHost(applicationID: "com.zanka.wired.Window", title: "Wired Classic", defaultWidth: 1000, defaultHeight: 640)
-
-		_ = host.run { WindowView(model: model) }
+		_ = host.run(app: WindowApp())
 	}
 }
 #endif

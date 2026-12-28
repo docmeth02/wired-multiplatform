@@ -1,0 +1,113 @@
+import SwiftUI
+
+/// The counterpart of the one in Views/MainScene.swift: connects at the start, and asks before it ends the connections.
+@MainActor @Observable
+final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializable {
+	enum Question {
+		case quit(losesChanges: Bool)
+		case password(any Error)
+	}
+
+	/// How long the application waits for the keyring before it ends.
+	private static let savingTimeLimit = Duration.seconds(10)
+
+	let model: WindowModel
+	/// What must be answered before the application ends.
+	var question: Question?
+
+	nonisolated init() {
+		model = MainActor.assumeIsolated { WindowModel() }
+	}
+
+	func applicationDidFinishLaunching(_ notification: Notification) {
+		Task { await model.start() }
+	}
+
+	func applicationWillTerminate(_ notification: Notification) {
+		model.app.settings.statistics.saveNow()
+	}
+
+	func applicationShouldTerminate(_ application: NSApplication) -> NSApplication.TerminateReply {
+		if model.app.mustConfirmEnd(of: model.app.sessions) {
+			question = .quit(losesChanges: model.app.sessions.contains { $0.hasUnsavedChanges })
+
+			return .terminateLater
+		}
+
+		model.app.unfinishedEdits.save()
+
+		guard model.app.isSavingPasswords else { return .terminateNow }
+
+		savePasswords()
+
+		return .terminateLater
+	}
+
+	func answer(_ question: Question, quits: Bool) {
+		self.question = nil
+
+		guard quits else { return reply(false) }
+
+		switch question {
+		case .quit:
+			model.app.unfinishedEdits.save()
+			savePasswords()
+		case .password:
+			reply(true)
+		}
+	}
+
+	private func savePasswords() {
+		let saving = model.app.finishSavingPasswords(within: Self.savingTimeLimit)
+
+		Task {
+			if let error = await saving.value {
+				question = .password(error)
+			} else {
+				reply(true)
+			}
+		}
+	}
+
+	private func reply(_ quits: Bool) {
+		NSApplication.shared.reply(toApplicationShouldTerminate: quits)
+	}
+
+	/// There are no transfers yet.
+	static func transferWarning(_ count: Int) -> String? { nil }
+}
+
+struct QuitQuestion: ViewModifier {
+	let delegate: AppDelegate
+
+	func body(content: Content) -> some View {
+		content
+			.alert(title, isPresented: isAsking, presenting: delegate.question) { question in
+				Button("Quit", role: isDestructive(question) ? .destructive : nil) { delegate.answer(question, quits: true) }
+				Button("Cancel", role: .cancel) { delegate.answer(question, quits: false) }
+			} message: { question in
+				switch question {
+				case .quit(losesChanges: true): Text("The changes that are not saved will be lost.")
+				case .quit(losesChanges: false): Text("Quitting will disconnect you from all servers.")
+				case .password(let error): Text(error.fullDescription)
+				}
+			}
+	}
+
+	private var title: LocalizedStringKey {
+		if case .password = delegate.question {
+			"A password could not be saved. Do you want to quit anyway?"
+		} else {
+			"Are you sure you want to quit?"
+		}
+	}
+
+	/// Only the buttons answer. The Escape key is the one to cancel.
+	private var isAsking: Binding<Bool> {
+		Binding(get: { delegate.question != nil }, set: { _ in })
+	}
+
+	private func isDestructive(_ question: AppDelegate.Question) -> Bool {
+		if case .quit(losesChanges: false) = question { false } else { true }
+	}
+}

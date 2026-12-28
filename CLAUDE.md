@@ -6,18 +6,19 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 ## State
 
-*28 December 2026. The client has a window on Windows (`docs/images/windows-chat.png`). The steps of the trial are done, except for a real PC.*
+*28 December 2026. The trial is passed, except for a real PC. Preview 1 has the main window of the Mac app, with several servers, bookmarks and saved passwords.*
 
 | | |
 |---|---|
-| Core on Linux | builds with the unchanged client sources of v2.0-beta2 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
-| Linux on Intel | a laptop with Ubuntu 26.04: all 122 tests of `libwired` pass, `run-probe.sh` too, and the window works on a virtual screen (184 MB with 1,000 lines). On its real screen the window opens, connects as administrator and shows chat and files. Missing there for preview 1: pictures of the users, whether they are idle, own nick and status. Of the server tests 413 pass; four in `test_ipv6.py` fail, because they expect `localhost` to lead to `::1`, which it doesn't on Ubuntu |
-| `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 92 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
-| Core on Windows | builds with the unchanged client sources of v2.0-beta2. `windows-probe.sh` passes: the same as on Linux, but in English, since it has no window and with that no TepUI |
-| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing and for the default button of a form. On all systems: a file type has no description instead of its identifier, buttons with a stored closure as action are translated, and views with an empty `ArraySlice` can be compared, which ended the app on Windows as soon as it connected to a server with an empty chat |
-| Window with the sources of 2.0 | works on Linux and Windows (`docs/images`): the start page of the Mac app to connect, chat with coloured names and links, news, files, accounts, in the language of the system. In the VM a chat of 1,000 lines scrolls with 55 to 59 pictures a second in a release build (95 % of the gaps below 26 ms) and needs 218 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
-| ZIP for Windows | 140 MB, unpacked 402 MB. Starts without Swift, .NET or MSYS2 in the path, and connects from the start page with the keyboard. Only tried in the VM. With Defender on and the ZIP marked as downloaded, nothing is found or removed; SmartScreen warns of an unknown publisher ("More info", "Run anyway"), the first start takes about 30 seconds and later ones 2 to 5. The first one crashed when it connected to a server with an empty chat; the second doesn't, and logs in to a real server with an account, typed or from a bookmark. Passwords of bookmarks can't be saved yet: the start page asks for them. If the app ends by itself, the reason is in `%LOCALAPPDATA%\wired-window\errors.log` |
-| `wired`, branch `libwired-windows` | v2.0-beta3, the port, an include that new versions of Clang need, and the fixes of pull requests 1 and 2, which are merged into `protocol-1.2`. Pull request 3 (an include for the compiler of Ubuntu 26.04) is open |
+| Core on Linux | builds with the unchanged client sources of v2.0-beta3 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
+| Linux on Intel | a laptop with Ubuntu 26.04: all 122 tests of `libwired` pass, `run-probe.sh` too, and the window works on a virtual screen (184 MB with 1,000 lines). On its real screen the trial opened, connected as administrator and showed chat and files. Of the server tests 413 pass; four in `test_ipv6.py` fail, because they expect `localhost` to lead to `::1`, which it doesn't on Ubuntu |
+| `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 94 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
+| Core on Windows | builds with the unchanged client sources of v2.0-beta3. `windows-probe.sh` passes: the same as on Linux, but in English, since it has no window and with that no TepUI |
+| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing and for the default button of a form. On all systems: a file type has no description instead of its identifier, buttons with a stored closure as action are translated, and views with an empty `ArraySlice` can be compared, which ended the app on Windows as soon as it connected to a server with an empty chat. For the main window: what is in a `DisclosureGroup` in a list are rows of it, lines in a row are upright with something over them, widths on GTK keep to their limits, menus without entries keep their name, and fields in forms show their label. Each is a commit of its own, for pull requests to its author after preview 1 |
+| Window | the `MainView` of the Mac app on Linux and Windows: sidebar with several servers and their pages, bookmarks, start page, chat with coloured names and links, news, the first folder of the files, accounts, settings for profile, bookmarks and connections, in the language of the system. It asks before it quits, and waits for passwords to be saved. In the VM a chat of 1,000 lines scrolls with 55 to 59 pictures a second in a release build (95 % of the gaps below 26 ms) and needs 218 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
+| ZIP for Windows | 140 MB, unpacked 402 MB. Starts without Swift, .NET or MSYS2 in the path, and connects from the start page with the keyboard. Only tried in the VM. With Defender on and the ZIP marked as downloaded, nothing is found or removed; SmartScreen warns of an unknown publisher ("More info", "Run anyway"), the first start takes about 30 seconds and later ones 2 to 5. The first one crashed when it connected to a server with an empty chat; the second doesn't, and logs in to a real server with an account, typed or from a bookmark. These are from the trial. If the app ends by itself, the reason is in `%LOCALAPPDATA%\wired-window\errors.log` |
+| Passwords | in the Credential Manager on Windows and the Secret Service on Linux (`Sources/CPasswords`), each with the server and login it belongs to, so that it never goes to another one. `WiredProbe passwords` checks it; on Windows only in the session of the desktop, since there is no Credential Manager through SSH |
+| `wired`, branch `libwired-windows` | v2.0-beta3, the port, and the fixes of pull requests 1 to 4, all merged |
 
 **Next:** a friend tries the ZIP on a real PC, for its graphics card and the time of the first start.
 
@@ -33,9 +34,9 @@ Goal: the client on Windows and Linux. The server on Windows was asked for and i
 
    The server is a throwaway one with made-up accounts on the development Mac. After each round: a short report with images, then go on unless stopped. At the end the user tries a ZIP on a real Windows 11 PC, with Defender turned on.
 2. **Preview 1** for both systems, *begun*. In this order, each step reviewed by DeepSeek, and the finished work by Fable:
-   1. A clean base: the sources of v2.0-beta3 and what the trial left.
-   2. The main window: the sidebar of the Mac app with several servers, bookmarks, disconnecting.
-   3. Bookmarks with passwords (Credential Manager on Windows, Secret Service on Linux); add, edit and delete them. *Build for the user.*
+   1. *Done.* A clean base: the sources of v2.0-beta3 and what the trial left.
+   2. *Done.* The main window: the sidebar of the Mac app with several servers, bookmarks, disconnecting.
+   3. *Done.* Bookmarks with passwords (Credential Manager on Windows, Secret Service on Linux); add, edit and delete them. *Build for the user.*
    4. People: pictures, idle and away, their info, own nick, status and picture.
    5. The chat, written new instead of the AppKit view: topic, commands, private chats, prepared for 2.1. *Build for the user.*
    6. Private messages, unread counts, notifications of the system, news checked. *Build for the user.*
@@ -74,9 +75,9 @@ Goal: the client on Windows and Linux. The server on Windows was asked for and i
 - Files on Windows (`Sources/Windows/CLibrary.swift`) compile but were not tested. `/exec` only fails there.
 - The stand-ins for 2.1 (pictures, link addresses, rights) were removed for 2.0. They are in the research worktree, branch `multiplatform` of the `wired` repository on the development Mac, uncommitted.
 - Foundation knows neither the language nor, unless it is in English, the time zone of Windows. TepUI finds them out; `Sources/Portable/Formats.swift` gives them to what the shared sources format themselves.
-- Bookmarks have no passwords yet, and the window shows one server. The emoji panel of Windows is not tested.
+- A page that takes the focus when it opens also does so while someone moves through the sidebar with the arrow keys. The Mac app looks at the current event for that.
+- The emoji panel of Windows is not tested.
 - The ZIP is large: onnxruntime and DirectML come along with the Windows App SDK. Whether the app runs without them was not tried.
-- Pull requests to `wired`: 1 and 2 are merged, 3 (an include for the compiler of Ubuntu 26.04) waits.
 
 ## Rules
 
@@ -95,7 +96,8 @@ Goal: the client on Windows and Linux. The server on Windows was asked for and i
 | `Sources/Linux`, `Sources/Windows` | What of the C library and the folders is different there |
 | `Sources/Modules` | Small modules with the names of Apple's, so that shared sources need no `#if` |
 | `Sources/WiredProbe` | Two users on a real server, without a window |
-| `Sources/Window` | The trial window, only built if `TEPUI` is set |
+| `Sources/CPasswords` | The password stores of both systems, in C |
+| `Sources/Window` | The application: what the Mac app has in AppKit, only built if `TEPUI` is set |
 | `scripts` | `run-probe.sh`, `run-window.sh`, `test-window.sh`; `windows*.sh` for the Windows test machine, see below |
 
 ## Building and testing
@@ -120,7 +122,7 @@ TEPUI=C:/tepui/src SCRATCH=C:/b/ww scripts/windows-swift.sh --product WiredWindo
 WIRED_LINES=1000 WIRED_ACTIONS=scripts/chat-actions.ps1 scripts/windows-window.sh <build folder of wired> <folder for images> Chat
 ```
 
-The last one uses the mouse of the test machine, so nobody else may. `scripts/windows-zip.sh <file.zip>` puts everything into a folder that needs nothing else, and `WIRED_APP` lets the script before it use the unpacked app.
+The last one uses the mouse of the test machine, so nobody else may. It has settings of its own (`WIRED_ID`). `scripts/bookmark-actions.ps1` saves a bookmark and connects with it. `scripts/windows-zip.sh <file.zip>` puts everything into a folder that needs nothing else, and `WIRED_APP` lets the script before it use the unpacked app.
 
 `windows.sh` runs PowerShell from stdin there, `windows-bash.sh` a script in MSYS2.
 

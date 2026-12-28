@@ -47,6 +47,8 @@ if ('${WIRED_APP:-}') {
 }
 \$address = '127.0.0.1:$port'
 \$env:WIRED_ADDRESS = '127.0.0.1:$port'; \$env:WIRED_LOGIN = 'admin'; \$env:WIRED_PASSWORD = 'secret'; \$env:WIRED_LINES = '${WIRED_LINES:-0}'
+\$env:WIRED_ID = 'wired-window-test'
+Remove-Item "\$env:LOCALAPPDATA\wired-window-test", "\$env:LOCALAPPDATA\wired-window-test.plist" -Recurse -ErrorAction SilentlyContinue
 Remove-Item C:\\b\\window-*.png
 foreach (\$page in '$*' -split ' ') {
 	\$env:WIRED_PAGE = \$page
@@ -61,6 +63,7 @@ foreach (\$page in '$*' -split ' ') {
 		[Screen2]::SetForegroundWindow(\$process.MainWindowHandle) | Out-Null
 		Start-Sleep -Milliseconds 700
 $([ -z "${WIRED_ACTIONS:-}" ] || cat "$here/windows-input.ps1" "$WIRED_ACTIONS")
+		if (\$process.HasExited) { continue }
 		\$r = New-Object Screen2+Rect
 		[Screen2]::DwmGetWindowAttribute(\$process.MainWindowHandle, 9, [ref] \$r, 16) | Out-Null
 		\$image = New-Object Drawing.Bitmap (\$r.Right - \$r.Left), (\$r.Bottom - \$r.Top)

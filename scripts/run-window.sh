@@ -11,11 +11,14 @@ for _ in $(seq 100); do [ -s "$folder/port" ] && break; sleep 0.1; done
 export HOME="$folder" XDG_CONFIG_HOME="$folder" XDG_RUNTIME_DIR="$folder" LANG="${4:-en}" LANGUAGE="${4:-en}" GDK_BACKEND=x11 GSK_RENDERER=cairo
 chmod 700 "$folder"
 number=90
-for page in Chat News Files Accounts; do
+# Without a server, the window shows its start page.
+for page in Start Chat Messages News Files Accounts; do
 	(
 		Xvfb ":$number" -screen 0 1040x700x24 > /dev/null 2>&1 & screen=$!
 		sleep 0.7
-		DISPLAY=":$number" dbus-run-session -- timeout 25 "$2" "127.0.0.1:$(head -1 "$folder/port")" admin secret "$page" > "$3/$page.log" 2>&1 & window=$!
+		arguments=("127.0.0.1:$(head -1 "$folder/port")" admin secret "$page")
+		[ "$page" = Start ] && arguments=()
+		DISPLAY=":$number" dbus-run-session -- timeout 25 "$2" "${arguments[@]}" > "$3/$page.log" 2>&1 & window=$!
 		sleep 9
 		DISPLAY=":$number" import -window root "$3/$page.png"
 		kill $window $screen 2> /dev/null

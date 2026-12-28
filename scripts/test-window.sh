@@ -11,13 +11,17 @@ export HOME="$folder" XDG_CONFIG_HOME="$folder" XDG_RUNTIME_DIR="$folder" LANG=d
 address="127.0.0.1:$(head -1 "$folder/port")"
 
 # <display> <name> <page> <lines> <commands for xdotool>...
+# The page Start is that to connect, without a server. All windows keep passwords in a keyring of this test.
 use() {
 	local display=":$1" name=$2 page=$3 lines=$4; shift 4
 	Xvfb "$display" -screen 0 1040x700x24 > /dev/null 2>&1 & local screen=$!
 	sleep 0.7
-	DISPLAY="$display" WIRED_LINES=$lines dbus-run-session -- "$window" "$address" admin secret "$page" > "$images/$name.log" 2>&1 &
+	local arguments=("$address" admin secret "$page")
+	[ "$page" = Start ] && arguments=()
+	DISPLAY="$display" WIRED_LINES=$lines dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null 2>&1; exec "$@"' - \
+		"$window" "${arguments[@]}" > "$images/$name.log" 2>&1 &
 	sleep 9
-	local process; process=$(pgrep -f "^$window .* $page" | while read -r id; do grep -qz "WIRED_LINES=$lines\$" /proc/$id/environ && grep -qz "DISPLAY=$display\$" /proc/$id/environ && echo "$id"; done | head -1)
+	local process; process=$(pgrep -f "^$window${arguments[*]:+ ${arguments[*]}}\$" | while read -r id; do grep -qz "WIRED_LINES=$lines\$" /proc/$id/environ && grep -qz "DISPLAY=$display\$" /proc/$id/environ && echo "$id"; done | head -1)
 	if [ -z "$process" ]; then echo "$name: the window has ended"; else
 		local before after
 		for step in "$@"; do eval "DISPLAY=\"$display\" xdotool $step"; sleep 0.8; done
@@ -30,10 +34,20 @@ use() {
 }
 
 window=$2 images=$3
-use 95 chat-typed Chat 0 "mousemove 520 607 click 1" "type --delay 40 'Hallo aus Linux <b>fett</b> & <span foreground=\"red\">rot</span>'" "key Return" & first=$!
-use 96 account-open Accounts 0 "mousemove 330 85 click 1" & second=$!
-wait $first $second
-use 97 chat-1000 Chat 1000 "mousemove 520 300 click 4 click 4 click 4 click 4 click 4"
+use 95 chat-typed Chat 0 "mousemove 520 612 click 1" "type --delay 40 'Hallo aus Linux <b>fett</b> & <span foreground=\"red\">rot</span>'" "key Return" & first=$!
+use 96 disconnect Chat 0 "mousemove 205 127 click 1" & second=$!
+use 97 collapsed Files 0 "mousemove 40 127 click 1" & third=$!
+wait $first $second $third
+use 98 settings Start 0 "mousemove 98 610 click 1" & first=$!
+use 99 bookmark-saved Start 0 "mousemove 599 322 click 1" "type --delay 40 '$address'" "mousemove 468 394 click 1" "type --delay 40 admin" "mousemove 713 394 click 1" \
+	"type --delay 40 secret" "mousemove 605 446 click 1" "mousemove 808 446 click 1" & second=$!
+use 100 account-open Accounts 0 "mousemove 330 130 click 1" & third=$!
+wait $first $second $third
+# With the password that the one before has saved.
+use 101 bookmark-opened Start 0 "mousemove 110 127 click 1" "mousemove 396 403 click 1" & first=$!
+use 102 chat-1000 Chat 1000 "mousemove 520 300 click 4 click 4 click 4 click 4 click 4" & second=$!
+use 103 quit Chat 0 "mousemove 918 27 click 1" & third=$!
+wait $first $second $third
 exec 3>&-
 sleep 1
 # The services that each window started for itself.

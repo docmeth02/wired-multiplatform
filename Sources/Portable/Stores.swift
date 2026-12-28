@@ -67,19 +67,8 @@ protocol ServiceBrowser {
 	func address(of server: LocalServer) async throws -> ServerAddress
 }
 
-/// See Model/PasswordStore.swift. Linux would need libsecret for a real one.
-protocol PasswordStore: Sendable {
-	func password(for bookmark: Bookmark) async throws -> String
-	func setPassword(_ password: String, for bookmark: Bookmark) async throws
-}
-
-struct KeychainTimeout: LocalizedError {}
-
-struct KeychainError: LocalizedError {
-	var errorDescription: String? { String(localized: "Keychain Not Available") }
-}
-
 struct BonjourBrowser: ServiceBrowser {
-	func servers() -> AsyncStream<[LocalServer]> { AsyncStream { $0.finish() } }
+	/// Finds none, but doesn't end: the page shows the search until some time has passed.
+	func servers() -> AsyncStream<[LocalServer]> { AsyncStream { _ in } }
 	func address(of server: LocalServer) async throws -> ServerAddress { throw LinkError.notConnected("") }
 }

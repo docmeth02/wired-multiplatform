@@ -8,6 +8,36 @@ let system = "Windows"
 let system = "Linux"
 #endif
 
+/// The passwords that the system keeps for bookmarks: WiredProbe passwords
+func checkPasswords() async throws {
+	let store = Keychain(service: "wired-probe")
+	var bookmark = Bookmark(name: "Prüfung", address: ServerAddress(host: "localhost"), login: "alex")
+
+	func check(_ what: String, _ expected: String) async throws {
+		let password = try await store.password(for: bookmark)
+
+		guard password == expected else { fatalError("\(what): “\(password)”") }
+
+		print("ok   \(what)")
+	}
+
+	try await check("there is none at first", "")
+	try await store.setPassword("Käse \"🐧\"", for: bookmark)
+	try await check("it is saved", "Käse \"🐧\"")
+	try await store.setPassword("second", for: bookmark)
+	try await check("it is replaced", "second")
+	bookmark.login = "mira"
+	try await check("another login doesn't get it", "")
+	try await store.setPassword("third", for: bookmark)
+	try await check("the other login has its own", "third")
+	bookmark.login = "alex"
+	try await check("the first one is gone then", "")
+	try await store.setPassword("", for: bookmark)
+	try await store.setPassword("", for: bookmark)
+	bookmark.login = "mira"
+	try await check("it is removed", "")
+}
+
 /// Two users on a real server, through the model of Wired Client: WiredProbe <host:port>
 @MainActor
 func run() async throws {
@@ -57,4 +87,8 @@ func run() async throws {
 	alex.close()
 }
 
-try await run()
+if CommandLine.arguments.dropFirst().first == "passwords" {
+	try await checkPasswords()
+} else {
+	try await run()
+}

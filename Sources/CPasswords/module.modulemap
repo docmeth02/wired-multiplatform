@@ -1,0 +1,4 @@
+module CPasswords {
+	header "shim.h"
+	export *
+}

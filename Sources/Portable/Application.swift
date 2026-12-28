@@ -28,9 +28,11 @@ protocol OldClient: Sendable {
 	func password(for bookmark: OldBookmark) async throws -> String?
 }
 
+#if !WIRED_WINDOW
 enum SettingsView {
 	enum Page { case profile }
 }
+#endif
 
 @MainActor
 final class Previews {
