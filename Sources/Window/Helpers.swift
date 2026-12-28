@@ -35,23 +35,6 @@ struct AvatarView: View {
 	}
 }
 
-struct LinkedText: View {
-	let text: FormattedText
-
-	var body: some View {
-		Text(verbatim: text.string).textSelection(.enabled)
-	}
-}
-
-struct AccountBoardsView<Editor, Boards, Power>: View {
-	let editor: Editor
-	let boards: Boards
-	let power: Power
-
-	var body: some View { EmptyView() }
-}
-
 extension View {
 	func focusedOnOpening(_ isWanted: Bool = true) -> some View { self }
-	func chatText() -> some View { font(.system(size: 14)) }
 }

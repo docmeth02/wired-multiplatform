@@ -1,6 +1,5 @@
 import Foundation
 import SwiftUI
-import TepGTK
 
 // The one window. News, accounts and the server info are the pages of the Mac app; the transcript and the input field, which
 // are AppKit there, are simple ones here.
@@ -37,7 +36,7 @@ final class WindowModel {
 
 		let settings = app.settings
 
-		settings.profile = Profile(nick: "Alex", status: "on Linux")
+		settings.profile = Profile(nick: "Alex", status: "Trial")
 
 		do {
 			let credentials = Credentials(login: login, password: password)
@@ -47,12 +46,24 @@ final class WindowModel {
 			session = Session(login, address: address, credentials: credentials, settings: settings, certificates: certificates,
 				alerts: app.alerts, reservedPaths: ReservedPaths())
 
-			// To see how the transcript copes with a long chat.
-			for number in 0..<(ProcessInfo.processInfo.environment["WIRED_LINES"].flatMap { Int($0) } ?? 0) {
-				session?.publicChat.note("Line \(number) of a long chat, with enough text that some of the lines need a second row in a window of this width")
-			}
+			await addLines(ProcessInfo.processInfo.environment["WIRED_LINES"].flatMap { Int($0) } ?? 0)
 		} catch {
 			problem = error.localizedDescription
+		}
+	}
+}
+
+extension WindowModel {
+	/// To see how the transcript copes with a long chat.
+	fileprivate func addLines(_ count: Int) async {
+		guard count > 0, let chat = session?.publicChat else { return }
+
+		while chat.isLoading || chat.people.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+
+		for number in 0..<count {
+			let text = "Line \(number) 🐧 with a link to https://github.com/docmeth02/wired and enough text that some of the lines need a second row in a window of this width"
+
+			_ = chat.receive(Chat.Line(userID: chat.people[number % chat.people.count].id, text: text, isAction: number % 10 == 9))
 		}
 	}
 }
@@ -102,7 +113,7 @@ struct WindowChat: View {
 					LazyVStack(alignment: .leading, spacing: 5) {
 						ForEach(chat.transcript.entries) { entry in
 							HStack(alignment: .firstTextBaseline, spacing: 8) {
-								Text(entry.item.date, format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary)
+								Text(entry.date, format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary)
 								line(entry)
 							}
 							.contextMenu {
@@ -118,7 +129,7 @@ struct WindowChat: View {
 				TextField("Message to everyone", text: $draft)
 					.textFieldStyle(.roundedBorder)
 					.onSubmit {
-						session.submit(FormattedText(draft), in: chat)
+						session.submit(draft, in: chat)
 						draft = ""
 					}
 					.padding(10)
@@ -140,11 +151,42 @@ struct WindowChat: View {
 	}
 
 	private func line(_ entry: Transcript.Entry) -> some View {
-		switch entry.item.content {
+		Text(Self.text(of: entry)).textSelection(.enabled)
+	}
+
+	/// As in Views/LinkedText.swift, where it is private.
+	private static func withLinks(_ text: String) -> AttributedString {
+		var result = AttributedString()
+		var position = text.startIndex
+
+		for link in TextLink.all(in: text) {
+			var linkText = AttributedString(text[link.range])
+
+			linkText.link = link.url
+			linkText.underlineStyle = .single
+			result += AttributedString(text[position..<link.range.lowerBound]) + linkText
+			position = link.range.upperBound
+		}
+
+		return result + AttributedString(text[position...])
+	}
+
+	/// All in one text: the name bold and in its colour, the links as links.
+	private static func text(of entry: Transcript.Entry) -> AttributedString {
+		switch entry.content {
 		case .said(let text, let nick):
-			Text("\(Text(verbatim: nick).fontWeight(.semibold).foregroundStyle(.tint))  \(Text(verbatim: text.string))")
+			var name = AttributedString(nick + "  ")
+
+			name.font = .system(size: 14, weight: .semibold)
+			name.foregroundColor = Color(nsColor: Avatar.textColor(of: nick))
+
+			return name + withLinks(text)
 		case .action, .event:
-			Text(verbatim: entry.plainText).italic().foregroundStyle(.secondary)
+			var text = AttributedString(entry.plainText)
+
+			text.foregroundColor = .secondary
+
+			return text
 		}
 	}
 }
@@ -167,22 +209,4 @@ struct WindowFiles: View {
 
 extension RemoteFile: Identifiable {
 	var id: String { path }
-}
-
-@main @MainActor
-struct WiredWindow {
-	static func main() {
-		let arguments = CommandLine.arguments
-		let model = WindowModel()
-
-		if arguments.count > 4, let page = WindowPage(rawValue: arguments[4]) {
-			model.page = page
-		}
-
-		Task { await model.connect(to: arguments[1], login: arguments[2], password: arguments[3]) }
-
-		let host = GTK4AppHost(applicationID: "com.zanka.wired.Window", title: "Wired Client", defaultWidth: 1000, defaultHeight: 640)
-
-		_ = host.run { WindowView(model: model) }
-	}
 }

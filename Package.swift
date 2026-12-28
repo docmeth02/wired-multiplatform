@@ -20,7 +20,7 @@ let macOnly = [
 ].map { "wired/WiredMac/\($0)" }
 
 let views = [
-	"AccountParts", "AccountsView", "CountBadge", "Descriptions", "LabeledField", "ListSelection", "LoadingView", "NewsView",
+	"AccountParts", "AccountsView", "CountBadge", "Descriptions", "LabeledField", "LinkedText", "ListSelection", "LoadingView", "NewsView",
 	"PasswordField", "SettingsControls", "SheetFrame",
 ].map { "wired/WiredMac/Views/\($0).swift" }
 
@@ -53,6 +53,7 @@ let observation: [SwiftSetting] = [.unsafeFlags(["-import-module", "Observation"
 let libraries: [LinkerSetting] = [.unsafeFlags(["-L\(build)/libwired"])]
 	+ libraryNames.map { .linkedLibrary($0) }
 
+var products: [Product] = []
 var dependencies: [Package.Dependency] = [.package(url: "https://github.com/apple/swift-crypto.git", from: "4.0.0")]
 
 // These have the names of Apple's modules, so that the shared sources need no #if.
@@ -64,13 +65,30 @@ var targets: [Target] = [
 
 if let tepUI {
 	dependencies.append(.package(name: "TepUI", path: tepUI))
-	targets.append(.executableTarget(name: "WiredWindow",
-		dependencies: ["AppKit", "CryptoKit", "CWired"]
-			+ ["TepUI", "TepGTK", "SwiftUI", "os", "CoreGraphics", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") },
-		// TepUI has the localization itself.
-		path: ".", exclude: macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"], sources: shared + views + ["Sources/Portable", system, "Sources/Window"],
-		resources: [.copy("wired/WiredMac/Localizable.xcstrings")],
-		swiftSettings: headers + observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])], linkerSettings: libraries))
+
+	#if os(Windows)
+	let backend = "TepWinUI"
+	#else
+	let backend = "TepGTK"
+	#endif
+
+	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired"]
+		+ ["TepUI", backend, "SwiftUI", "os", "CoreGraphics", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
+	// TepUI has the localization itself.
+	let exclude = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
+	let sources = shared + views + ["Sources/Portable", system, "Sources/Window"]
+	let resources: [Resource] = [.copy("wired/WiredMac/Localizable.xcstrings")]
+	let settings = headers + observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])]
+
+	#if os(Windows)
+	// The launcher of TepUI has the window and loads this as a DLL.
+	products.append(.library(name: "WiredWindow", type: .dynamic, targets: ["WiredWindow"]))
+	targets.append(.target(name: "WiredWindow", dependencies: modules, path: ".", exclude: exclude, sources: sources, resources: resources,
+		swiftSettings: settings, linkerSettings: libraries))
+	#else
+	targets.append(.executableTarget(name: "WiredWindow", dependencies: modules, path: ".", exclude: exclude, sources: sources, resources: resources,
+		swiftSettings: settings, linkerSettings: libraries))
+	#endif
 } else {
 	targets += [
 		.target(name: "os", path: "Sources/Modules/os"),
@@ -82,4 +100,4 @@ if let tepUI {
 	]
 }
 
-let package = Package(name: "WiredMultiplatform", dependencies: dependencies, targets: targets)
+let package = Package(name: "WiredMultiplatform", products: products, dependencies: dependencies, targets: targets)

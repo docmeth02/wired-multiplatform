@@ -6,7 +6,7 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 ## State
 
-*28 December 2026. Steps 1.1 and 1.2 of the trial are done: the core of the Mac client works on Windows.*
+*28 December 2026. The client has a window on Windows (`docs/images/windows-chat.png`). Steps 1.1 to 1.3 of the trial are done, 1.4 nearly.*
 
 | | |
 |---|---|
@@ -14,11 +14,11 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 | `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 92 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
 | Core on Windows | builds with the unchanged client sources of v2.0-beta2. `windows-probe.sh` passes: the same as on Linux, but in English although Windows is German |
 | Swift on Windows | 6.4.4 compiles and runs a small program. It printed the date in English and in UTC, although Windows was German |
-| TepUI | tried on Linux with commit aff6d768 and the sources of 2.1; not tried on Windows. Its fork doesn't exist yet |
-| Window with the sources of 2.0 | not built yet; `Sources/Window` and its target were written for 2.1 |
+| TepUI | fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI) at 4ba912ed, unchanged. It builds on Windows, and its test for styled text and links passes on the desktop there |
+| Window with the sources of 2.0 | works on Linux and Windows: chat with coloured names and links, news, files, accounts. In the VM a chat of 1,000 lines scrolls with about 40 pictures a second (95 % of the gaps below 85 ms), needs 211 MB, umlauts can be typed and a link opens the browser |
 | `wired`, branch `libwired-windows` | v2.0-beta2, the port and an include that new versions of Clang need |
 
-**Next:** step 1.3 of the plan, with a fork of TepUI.
+**Next:** language and time zone on Windows in the fork of TepUI, the emoji below, then the ZIP for a real PC.
 
 ## Plan
 
@@ -27,7 +27,7 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 1. **Trial on Windows**, with the sources of v2.0-beta2. Each step can end it:
    1. *Done.* Swift loads `libwired` as a DLL built with MinGW.
    2. *Done.* Log in to a real `wired`, send and receive, without a window.
-   3. A window with TepUI and a simple chat.
+   3. *Done.* A window with TepUI and a simple chat.
    4. Coloured and bold text with clickable links in one line, 1,000 lines scroll smoothly, umlauts and emoji can be typed. Screen readers are noted, but don't decide.
 
    The server is a throwaway one with made-up accounts on the development Mac. After each round: a short report with images, then go on unless stopped. At the end the user tries a ZIP on a real Windows 11 PC, with Defender turned on.
@@ -50,7 +50,7 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 - **Shared sources** in `wired/WiredMac` are changed for all systems only after the 2.1 beta; until then stand-ins in `Sources/`.
 - **Transcript:** written new, prepared for replies, reactions, pictures and older messages.
 - **Systems:** Windows 11 on Intel/AMD, Windows 10 without promises. Linux as Flatpak. Native look on each.
-- **Releases:** same number as the Mac version plus "preview". Windows as ZIP, unsigned at first, then an application to SignPath. A notice about new versions with a link; later the automatic update that the Mac client gets after 2.1. Not on Flathub, whose rules on AI-generated code don't fit.
+- **Releases:** same number as the Mac version plus "preview". Windows as ZIP, unsigned at first, then an application to SignPath. A notice about new versions with a link; later the automatic update that the Mac client gets after 2.1. Not on Flathub.
 - **Name:** Wired Classic, as on the Mac from before 2.0 final on.
 
 ### Open
@@ -60,13 +60,14 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 - `O_NOFOLLOW_ANY` only looks at the end of the path, on Linux and Windows; downloads need `openat2` or its equivalent before a release.
 - Files on Windows (`Sources/Windows/CLibrary.swift`) compile but were not tested. `/exec` only fails there.
 - The stand-ins for 2.1 (pictures, link addresses, rights) were removed for 2.0. They are in the research worktree, branch `multiplatform` of the `wired` repository on the development Mac, uncommitted.
-- Texts and dates in the language and time zone of the system on Windows.
+- Swift reads neither the language nor the time zone of Windows: texts are English and times UTC. With the variable `TZ` the time is right.
+- In one of two runs an emoji that was typed got lost. The test sends its two halves as separate keys; the emoji panel of Windows is not tested.
 
 ## Rules
 
 - Commits and pushes to this repository and the fork of TepUI are free. **Every push to the `wired` repository needs the user's approval**, and so do releases, issues and pull requests to others.
 - Changes to `libwired` go to the branch `libwired-windows` in the submodule, which starts at v2.0-beta2. The submodule may only point to a commit that is on GitHub.
-- No signatures of AI tools in commits, pull requests or texts. The author is docmeth02.
+- The author of commits, pull requests and texts is docmeth02, without any other signature. Commit messages are one plain sentence, with one or two more about the reason if it is not obvious.
 - Addresses, accounts and keys of test machines are only in `local/`, which is ignored. Read `local/NOTES.md` before working on the Windows VM.
 
 ## Layout
@@ -99,7 +100,11 @@ On the Windows test machine, from the Mac; `local/windows` has its address. The 
 scripts/windows-libwired.sh libwired libwired-tests && scripts/windows-tests.sh
 scripts/windows-swift.sh --product WiredProbe
 scripts/windows-probe.sh <build folder of wired>
+TEPUI=C:/tepui/src SCRATCH=C:/b/ww scripts/windows-swift.sh --product WiredWindow
+WIRED_LINES=1000 WIRED_ACTIONS=scripts/chat-actions.ps1 scripts/windows-window.sh <build folder of wired> <folder for images> Chat
 ```
+
+The last one uses the mouse of the test machine, so nobody else may.
 
 `windows.sh` runs PowerShell from stdin there, `windows-bash.sh` a script in MSYS2.
 
