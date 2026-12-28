@@ -20,9 +20,10 @@ enum WindowPage: String, Hashable, CaseIterable {
 @MainActor @Observable
 final class WindowModel {
 	let app: AppModel
-	var session: Session?
-	var problem: String?
 	var page: WindowPage? = .chat
+
+	/// The window shows one server.
+	var session: Session? { app.sessions.first }
 
 	init() {
 		let id = "wired-window"
@@ -31,32 +32,24 @@ final class WindowModel {
 			passwords: NoPasswords())
 	}
 
+	/// For the scripts that take images.
 	func connect(to address: String, login: String, password: String) async {
-		guard let address = ServerAddress(address) else { return }
+		app.settings.profile = Profile(nick: "Alex", status: "Trial")
+		app.form = AppModel.Form(address: address, login: login, password: password)
+		app.connect()
 
-		let settings = app.settings
-
-		settings.profile = Profile(nick: "Alex", status: "Trial")
-
-		do {
-			let credentials = Credentials(login: login, password: password)
-			let certificates = CertificateStore(applicationID: "wired-window")
-			let login = try await Login(to: address, with: credentials, as: settings.profile, certificates: certificates)
-
-			session = Session(login, address: address, credentials: credentials, settings: settings, certificates: certificates,
-				alerts: app.alerts, reservedPaths: ReservedPaths())
-
-			await addLines(ProcessInfo.processInfo.environment["WIRED_LINES"].flatMap { Int($0) } ?? 0)
-		} catch {
-			problem = error.localizedDescription
-		}
+		await addLines(ProcessInfo.processInfo.environment["WIRED_LINES"].flatMap { Int($0) } ?? 0)
 	}
 }
 
 extension WindowModel {
 	/// To see how the transcript copes with a long chat.
 	fileprivate func addLines(_ count: Int) async {
-		guard count > 0, let chat = session?.publicChat else { return }
+		guard count > 0 else { return }
+
+		while session == nil { try? await Task.sleep(for: .milliseconds(50)) }
+
+		guard let chat = session?.publicChat else { return }
 
 		while chat.isLoading || chat.people.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
 
@@ -68,15 +61,20 @@ extension WindowModel {
 	}
 }
 
+/// Bookmarks have no passwords yet.
 struct NoPasswords: PasswordStore {
-	func password(for bookmark: Bookmark) async throws -> String { "" }
-	func setPassword(_ password: String, for bookmark: Bookmark) async throws {}
+	func password(for bookmark: Bookmark) async throws -> String { throw KeychainError() }
+	func setPassword(_ password: String, for bookmark: Bookmark) async throws { throw KeychainError() }
 }
 
 struct WindowView: View {
 	@Bindable var model: WindowModel
 
 	var body: some View {
+		content.modifier(WindowAlerts(alerts: model.app.alerts))
+	}
+
+	@ViewBuilder private var content: some View {
 		if let session = model.session {
 			NavigationSplitView {
 				List(selection: $model.page) {
@@ -96,8 +94,44 @@ struct WindowView: View {
 				}
 			}
 		} else {
-			Text(model.problem ?? "Connecting…").padding(40)
+			StartView(model: model.app)
 		}
+	}
+}
+
+/// As in Views/MainView.swift, where it is private.
+private struct WindowAlerts: ViewModifier {
+	let alerts: AlertQueue
+
+	func body(content: Content) -> some View {
+		content
+			.alert(alerts.failure?.title ?? "", isPresented: isPresented(alerts.failure), presenting: alerts.failure) { _ in
+				Button("OK") {}
+			} message: { failure in
+				Text(failure.message)
+			}
+			.alert(certificateTitle, isPresented: isPresented(alerts.certificateQuestion), presenting: alerts.certificateQuestion) { question in
+				Button("Disconnect", role: .cancel) {}
+				Button("Accept New Certificate", role: .destructive) { question.accept() }
+			} message: { question in
+				Text(verbatim: "\(question.change.knownFingerprint)\n→ \(question.change.newFingerprint)")
+			}
+	}
+
+	private var certificateTitle: String {
+		guard let change = alerts.certificateQuestion?.change else { return "" }
+
+		return String(localized: "The certificate of \(change.address.displayName) has changed")
+	}
+
+	private func isPresented<Value>(_ value: Value?) -> Binding<Bool> {
+		let isPresented = value != nil
+
+		return Binding(get: { isPresented }, set: { newValue in
+			if isPresented, !newValue {
+				alerts.dismiss()
+			}
+		})
 	}
 }
 
@@ -126,7 +160,7 @@ struct WindowChat: View {
 				}
 				.defaultScrollAnchor(.bottom)
 				Divider()
-				TextField("Message to everyone", text: $draft)
+				TextField(String(localized: "Message to everyone"), text: $draft)
 					.textFieldStyle(.roundedBorder)
 					.onSubmit {
 						session.submit(draft, in: chat)

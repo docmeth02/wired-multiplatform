@@ -4,7 +4,7 @@ import SwiftUI
 #if os(Windows)
 import TepWinUI
 
-/// Called by TepWinUI.Launcher.exe, which has the window. The server and the account are in the environment.
+/// Called by TepWinUI.Launcher.exe, which has the window. Scripts have the server and the account in the environment.
 @_cdecl("wired_window_create_session")
 public func createWiredWindowSession() -> UInt64 {
 	TepUIThread.withUIThread {
@@ -12,9 +12,9 @@ public func createWiredWindowSession() -> UInt64 {
 		let model = WindowModel()
 
 		model.page = environment["WIRED_PAGE"].flatMap(WindowPage.init) ?? .chat
-		Task {
-			await model.connect(to: environment["WIRED_ADDRESS"] ?? "", login: environment["WIRED_LOGIN"] ?? "guest",
-				password: environment["WIRED_PASSWORD"] ?? "")
+
+		if let address = environment["WIRED_ADDRESS"] {
+			Task { await model.connect(to: address, login: environment["WIRED_LOGIN"] ?? "", password: environment["WIRED_PASSWORD"] ?? "") }
 		}
 
 		return TepWinUISessionRegistry.shared.createSession { WindowView(model: model) }
@@ -33,7 +33,9 @@ struct WiredWindow {
 			model.page = page
 		}
 
-		Task { await model.connect(to: arguments[1], login: arguments[2], password: arguments[3]) }
+		if arguments.count > 3 {
+			Task { await model.connect(to: arguments[1], login: arguments[2], password: arguments[3]) }
+		}
 
 		let host = GTK4AppHost(applicationID: "com.zanka.wired.Window", title: "Wired Classic", defaultWidth: 1000, defaultHeight: 640)
 

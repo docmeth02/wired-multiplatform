@@ -2,6 +2,7 @@
 # Opens the window on the Windows test machine, connected through SSH to a server on this computer, and saves an image of each
 # page: windows-window.sh <build folder of wired> <folder for images> [page]...
 # Needs the user signed in there, windows-swift.sh with TEPUI=C:/tepui/src SCRATCH=C:/b/ww, and TepUI's launcher.
+# The page Start, which has to be the last one, is that to connect.
 # WIRED_ACTIONS is a file with PowerShell commands to run before the image, such as scripts/chat-actions.ps1.
 # WIRED_LINES is the number of lines to add to the chat, to see how it copes with them.
 set -u
@@ -32,11 +33,13 @@ public static class Screen2 {
 '@
 [Screen2]::SetProcessDPIAware() | Out-Null
 \$window = Get-ChildItem C:\\b\\ww -Recurse -Filter WiredWindow.dll | Select-Object -First 1
-\$launcher = Get-ChildItem C:\\tepui\\src\\Sources\\TepWinUI\\WinUIHost\\TepWinUI.Launcher\\bin -Recurse -Filter TepWinUI.Launcher.exe | Select-Object -First 1
+\$launcher = Get-ChildItem C:\\tepui\\src\\Sources\\TepWinUI\\WinUIHost\\TepWinUI.Launcher\\bin\\x64\\Release -Recurse -Filter TepWinUI.Launcher.exe | Select-Object -First 1
 \$env:Path = "\$(\$window.DirectoryName);C:\\b\\wired-build\\libwired;" + [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+\$env:TEPUI_ASSETS_DIR = 'C:\b\wm\wired\WiredMac'
 \$env:WIRED_ADDRESS = '127.0.0.1:$port'; \$env:WIRED_LOGIN = 'admin'; \$env:WIRED_PASSWORD = 'secret'; \$env:WIRED_LINES = '${WIRED_LINES:-0}'
 foreach (\$page in '$*' -split ' ') {
 	\$env:WIRED_PAGE = \$page
+	if (\$page -eq 'Start') { Remove-Item Env:WIRED_ADDRESS }
 	\$process = Start-Process \$launcher.FullName -ArgumentList '--dll', \$window.FullName, '--entry', 'wired_window_create_session', '--title', '"Wired Classic"' -PassThru -RedirectStandardError "C:\\b\\\$page.err" -RedirectStandardOutput "C:\\b\\\$page.out"
 	\$handle = \$process.Handle
 	for (\$i = 0; \$i -lt 60 -and -not \$process.HasExited; \$i++) { \$process.Refresh(); if (\$process.MainWindowHandle -ne 0) { break }; Start-Sleep -Milliseconds 200 }

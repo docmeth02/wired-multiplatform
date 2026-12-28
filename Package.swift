@@ -21,7 +21,7 @@ let macOnly = [
 
 let views = [
 	"AccountParts", "AccountsView", "CountBadge", "Descriptions", "LabeledField", "LinkedText", "ListSelection", "LoadingView", "NewsView",
-	"PasswordField", "SettingsControls", "SheetFrame",
+	"PasswordField", "SettingsControls", "SheetFrame", "StartView",
 ].map { "wired/WiredMac/Views/\($0).swift" }
 
 /// A target in the root folder would take all resources below it, also those of the Mac apps.
@@ -75,18 +75,19 @@ if let tepUI {
 	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired"]
 		+ ["TepUI", backend, "SwiftUI", "os", "CoreGraphics", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
 	// TepUI has the localization itself.
-	let exclude = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
+	let withoutLocalization = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
 	let sources = shared + views + ["Sources/Portable", system, "Sources/Window"]
-	let resources: [Resource] = [.copy("wired/WiredMac/Localizable.xcstrings")]
 	let settings = headers + observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])]
 
 	#if os(Windows)
-	// The launcher of TepUI has the window and loads this as a DLL.
+	// The launcher of TepUI has the window and loads this as a DLL. The catalogue of texts belongs next to it.
 	products.append(.library(name: "WiredWindow", type: .dynamic, targets: ["WiredWindow"]))
-	targets.append(.target(name: "WiredWindow", dependencies: modules, path: ".", exclude: exclude, sources: sources, resources: resources,
+	targets.append(.target(name: "WiredWindow", dependencies: modules, path: ".",
+		exclude: withoutLocalization + ["wired/WiredMac/Localizable.xcstrings"], sources: sources,
 		swiftSettings: settings, linkerSettings: libraries))
 	#else
-	targets.append(.executableTarget(name: "WiredWindow", dependencies: modules, path: ".", exclude: exclude, sources: sources, resources: resources,
+	targets.append(.executableTarget(name: "WiredWindow", dependencies: modules, path: ".",
+		exclude: withoutLocalization, sources: sources, resources: [.copy("wired/WiredMac/Localizable.xcstrings")],
 		swiftSettings: settings, linkerSettings: libraries))
 	#endif
 } else {

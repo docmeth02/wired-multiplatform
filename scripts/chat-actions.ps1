@@ -9,7 +9,7 @@ public static class Input2 {
 	[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 	[DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, int data, IntPtr extra);
 	static void Send(ushort code, ushort scan, uint flags) { SendInput(1, new[] { new Item { Type = 1, Key = new Key { Code = code, Scan = scan, Flags = flags } } }, 40); }
-	public static void Type(string text) { foreach (var c in text) { Send(0, c, 4); Send(0, c, 6); Thread.Sleep(15); } }
+	public static void Type(string text, int pause = 15) { foreach (var c in text) { Send(0, c, 4); Send(0, c, 6); if (pause > 0) Thread.Sleep(pause); } }
 	public static void Enter() { Send(13, 0, 0); Send(13, 0, 2); }
 	public static void Click() { mouse_event(2, 0, 0, 0, IntPtr.Zero); Thread.Sleep(40); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
 	// Turns the wheel all the time and counts how often the picture of the text changes.
@@ -43,6 +43,14 @@ $text = "Gr$([char]0xFC)$([char]0xDF)e, $([char]0xC4)$([char]0xD6)$([char]0xDC) 
 "typed as it was sent: $($field.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -ceq $text)"
 [Input2]::Enter(); Start-Sleep -Milliseconds 1200
 "field is empty afterwards: $($field.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -eq '')"
+# Lines that follow each other faster than anyone types, each with its Enter at once.
+$lines = 1..20 | ForEach-Object { "No. $_ $([char]::ConvertFromUtf32(0x1F427))$([char]::ConvertFromUtf32(0x1F44D))$([char]0xE4)" }
+foreach ($line in $lines) { [Input2]::Type($line, $(if ($line -match 'No. \d ') { 15 } else { 1 })); [Input2]::Enter(); Start-Sleep -Milliseconds 60 }
+Start-Sleep -Milliseconds 1500
+$shown = Find 'Text' | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'No\. ' }
+$missing = $lines | Where-Object { $line = $_; -not ($shown | Where-Object { $_.EndsWith($line) }) }
+"20 fast lines: $(@($shown).Count) shown, not as typed: $(@($missing).Count) $($missing | Select-Object -First 3)"
+if ($missing) { $shown | Select-Object -Last 20 | ForEach-Object { "    $_" } }
 $links = Find 'Hyperlink'
 "links on screen: $($links.Count), last: '$(($links | Select-Object -Last 1).Current.Name)'"
 $x = [int]$b.X + 60; $y = [int]$b.Y - 330

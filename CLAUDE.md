@@ -6,19 +6,18 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 ## State
 
-*28 December 2026. The client has a window on Windows (`docs/images/windows-chat.png`). Steps 1.1 to 1.3 of the trial are done, 1.4 nearly.*
+*28 December 2026. The client has a window on Windows (`docs/images/windows-chat.png`). The steps of the trial are done, except for a real PC.*
 
 | | |
 |---|---|
 | Core on Linux | builds with the unchanged client sources of v2.0-beta2 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
 | `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 92 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
-| Core on Windows | builds with the unchanged client sources of v2.0-beta2. `windows-probe.sh` passes: the same as on Linux, but in English although Windows is German |
-| Swift on Windows | 6.4.4 compiles and runs a small program. It printed the date in English and in UTC, although Windows was German |
-| TepUI | fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI) at 4ba912ed, unchanged. It builds on Windows, and its test for styled text and links passes on the desktop there |
-| Window with the sources of 2.0 | works on Linux and Windows: chat with coloured names and links, news, files, accounts. In the VM a chat of 1,000 lines scrolls with about 40 pictures a second (95 % of the gaps below 85 ms), needs 211 MB, umlauts can be typed and a link opens the browser |
+| Core on Windows | builds with the unchanged client sources of v2.0-beta2. `windows-probe.sh` passes: the same as on Linux, but in English, since it has no window and with that no TepUI |
+| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing. On all systems: a file type has no description instead of its identifier |
+| Window with the sources of 2.0 | works on Linux and Windows (`docs/images`): the start page of the Mac app to connect, chat with coloured names and links, news, files, accounts, in the language of the system. In the VM a chat of 1,000 lines scrolls with about 40 pictures a second (95 % of the gaps below 85 ms) and needs 211 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
 | `wired`, branch `libwired-windows` | v2.0-beta2, the port and an include that new versions of Clang need |
 
-**Next:** language and time zone on Windows in the fork of TepUI, the emoji below, then the ZIP for a real PC.
+**Next:** try the ZIP on a real PC.
 
 ## Plan
 
@@ -28,7 +27,7 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
    1. *Done.* Swift loads `libwired` as a DLL built with MinGW.
    2. *Done.* Log in to a real `wired`, send and receive, without a window.
    3. *Done.* A window with TepUI and a simple chat.
-   4. Coloured and bold text with clickable links in one line, 1,000 lines scroll smoothly, umlauts and emoji can be typed. Screen readers are noted, but don't decide.
+   4. *Done.* Coloured and bold text with clickable links in one line, 1,000 lines scroll smoothly, umlauts and emoji can be typed. Screen readers are noted, but don't decide.
 
    The server is a throwaway one with made-up accounts on the development Mac. After each round: a short report with images, then go on unless stopped. At the end the user tries a ZIP on a real Windows 11 PC, with Defender turned on.
 2. **Preview 1** for both systems: connecting, bookmarks, passwords, chat, private messages, user list, news, notifications.
@@ -60,13 +59,15 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 - `O_NOFOLLOW_ANY` only looks at the end of the path, on Linux and Windows; downloads need `openat2` or its equivalent before a release.
 - Files on Windows (`Sources/Windows/CLibrary.swift`) compile but were not tested. `/exec` only fails there.
 - The stand-ins for 2.1 (pictures, link addresses, rights) were removed for 2.0. They are in the research worktree, branch `multiplatform` of the `wired` repository on the development Mac, uncommitted.
-- Swift reads neither the language nor the time zone of Windows: texts are English and times UTC. With the variable `TZ` the time is right.
-- In one of two runs an emoji that was typed got lost. The test sends its two halves as separate keys; the emoji panel of Windows is not tested.
+- Foundation knows neither the language nor, unless it is in English, the time zone of Windows. TepUI finds them out; `Sources/Portable/Formats.swift` gives them to what the shared sources format themselves.
+- Bookmarks have no passwords yet, and the window shows one server. The emoji panel of Windows is not tested.
+- Pull requests to `wired` that wait for a decision: [1](https://github.com/docmeth02/wired/pull/1) wakes every waiting thread when a socket is closed on Windows; [2](https://github.com/docmeth02/wired/pull/2) reports unknown server names as errors on Windows and refuses negative numbers for unsigned ones.
 
 ## Rules
 
 - Commits and pushes to this repository and the fork of TepUI are free. **Every push to the `wired` repository needs the user's approval**, and so do releases, issues and pull requests to others.
-- Changes to `libwired` go to the branch `libwired-windows` in the submodule, which starts at v2.0-beta2. The submodule may only point to a commit that is on GitHub.
+- Bugs found in the Mac client or `libwired` are not fixed here: they become a pull request against `protocol-1.2` in `wired`, or against `libwired-windows` if they only exist there, and are decided on there.
+- Changes to `libwired` for the port go to the branch `libwired-windows` in the submodule, which starts at v2.0-beta2. The submodule may only point to a commit that is on GitHub.
 - The author of commits, pull requests and texts is docmeth02, without any other signature. Commit messages are one plain sentence, with one or two more about the reason if it is not obvious.
 - Addresses, accounts and keys of test machines are only in `local/`, which is ignored. Read `local/NOTES.md` before working on the Windows VM.
 
@@ -104,7 +105,7 @@ TEPUI=C:/tepui/src SCRATCH=C:/b/ww scripts/windows-swift.sh --product WiredWindo
 WIRED_LINES=1000 WIRED_ACTIONS=scripts/chat-actions.ps1 scripts/windows-window.sh <build folder of wired> <folder for images> Chat
 ```
 
-The last one uses the mouse of the test machine, so nobody else may.
+The last one uses the mouse of the test machine, so nobody else may. `scripts/windows-zip.sh <file.zip>` puts everything into a folder that needs nothing else.
 
 `windows.sh` runs PowerShell from stdin there, `windows-bash.sh` a script in MSYS2.
 
