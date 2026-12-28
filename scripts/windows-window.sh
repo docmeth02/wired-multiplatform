@@ -5,6 +5,7 @@
 # The page Start, which has to be the last one, is that to connect.
 # WIRED_ACTIONS is a file with PowerShell commands to run before the image, such as scripts/chat-actions.ps1 or, for the page Start, scripts/connect-actions.ps1.
 # WIRED_APP is a finished app there to use instead, such as that of windows-zip.sh. It finds none of the tools.
+# With WIRED_OTHER somebody else is on the server and writes that many seconds after each start, see other-user.py.
 # WIRED_LINES is the number of lines to add to the chat, to see how it copes with them.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -20,6 +21,8 @@ port=$(head -1 "$folder/port")
 ssh -i "$WINDOWS_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -N \
 	-R "127.0.0.1:$port:127.0.0.1:$port" -R "127.0.0.1:$((port + 1)):127.0.0.1:$((port + 1))" "$WINDOWS_HOST" &
 tunnel=$!
+other=
+if [ -n "${WIRED_OTHER:-}" ]; then python3 "$here/other-user.py" "$port" "$WIRED_OTHER" & other=$!; fi
 sleep 1.5
 "$here/windows-desktop.sh" $((40 + 20 * $#)) <<P
 Add-Type -AssemblyName System.Drawing
@@ -30,6 +33,16 @@ public static class Screen2 {
 	[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr w, int a, out Rect r, int s);
 	[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
 	[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+	[DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+	[DllImport("advapi32.dll")] static extern bool ConvertStringSidToSid(string text, out IntPtr sid);
+	[DllImport("advapi32.dll")] static extern bool SetTokenInformation(IntPtr token, int kind, ref Label label, int size);
+	[StructLayout(LayoutKind.Sequential)] struct Label { public IntPtr Sid; public uint Attributes; }
+	// Without User Account Control everything runs elevated, and Windows shows no notifications of such programs.
+	public static bool TakeRights(IntPtr process) {
+		IntPtr token; var label = new Label { Attributes = 0x20 };
+		return OpenProcessToken(process, 0x80, out token) && ConvertStringSidToSid("S-1-16-8192", out label.Sid)
+			&& SetTokenInformation(token, 25, ref label, Marshal.SizeOf(label) + 12);
+	}
 }
 '@
 [Screen2]::SetProcessDPIAware() | Out-Null
@@ -56,6 +69,7 @@ foreach (\$page in '$*' -split ' ') {
 	if (\$page -eq 'Start') { Remove-Item Env:WIRED_ADDRESS -ErrorAction SilentlyContinue }
 	\$process = Start-Process \$program -ArgumentList \$arguments -PassThru -RedirectStandardError "C:\\b\\\$page.err" -RedirectStandardOutput "C:\\b\\\$page.out"
 	\$handle = \$process.Handle
+	if (-not [Screen2]::TakeRights(\$handle)) { 'The app runs elevated.' }
 	for (\$i = 0; \$i -lt 60 -and -not \$process.HasExited; \$i++) { \$process.Refresh(); if (\$process.MainWindowHandle -ne 0) { break }; Start-Sleep -Milliseconds 200 }
 	Start-Sleep -Seconds 5
 	if (\$process.HasExited) { "\${page}: ended with \$(\$process.ExitCode)" }
@@ -77,7 +91,7 @@ $([ -z "${WIRED_ACTIONS:-}" ] || cat "$here/windows-input.ps1" "$WIRED_ACTIONS")
 }
 P
 for page in "$@"; do "$here/windows-get.sh" "C:/b/window-$page.png" "$images/"; done
-kill $tunnel
+kill $tunnel $other
 exec 3>&-
 wait
 rm -r "$folder"

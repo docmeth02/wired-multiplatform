@@ -1,4 +1,7 @@
 import Foundation
+#if WIRED_WINDOW
+import SwiftUI
+#endif
 
 let kLSQuarantineAgentNameKey = "", kLSQuarantineTypeKey = "", kLSQuarantineTypeOtherDownload = ""
 
@@ -14,11 +17,16 @@ extension URLResourceValues {
 let XATTR_RESOURCEFORK_NAME = ""
 func getxattr(_ path: String, _ name: String, _ value: UnsafeMutableRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int { -1 }
 
+#if WIRED_WINDOW
+/// For files that only import AppKit.
+typealias NSSound = SwiftUI.NSSound
+#else
 struct NSSound {
 	init?(named name: String) { nil }
 	func play() {}
 	static func beep() {}
 }
+#endif
 
 final class NSHashTable<Object: AnyObject> {
 	private struct Reference { weak var object: Object? }

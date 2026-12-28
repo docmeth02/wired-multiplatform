@@ -23,7 +23,7 @@ let views = [
 	"AccountParts", "AccountsView", "BookmarkSettings", "BookmarkView", "CountBadge", "Descriptions", "EventSettings",
 	"ImportView", "LabeledField", "LinkedText", "ListSelection", "LoadingView", "MainView", "MessagesView", "NewsView",
 	"PasswordField", "PeopleView", "ServerInfoView", "SettingsControls", "SessionView", "SheetFrame",
-	"Sheets", "SidebarView", "SplitPage", "StartView", "TrackerView", "UserInfoView",
+	"Sheets", "SidebarView", "SplitPage", "StartView", "SystemEventPresenter", "TrackerView", "UserInfoView",
 ].map { "wired/WiredMac/Views/\($0).swift" }
 
 /// A target in the root folder would take all resources below it, also those of the Mac apps.
@@ -83,7 +83,7 @@ if let tepUI {
 	#endif
 
 	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords", "CPictures"]
-		+ ["TepUI", backend, "SwiftUI", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
+		+ ["TepUI", backend, "SwiftUI", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers", "UserNotifications"].map { .product(name: $0, package: "TepUI") }
 	// TepUI has the localization itself.
 	let withoutLocalization = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
 	let sources = shared + views + ["Sources/Portable", system, "Sources/Window"]

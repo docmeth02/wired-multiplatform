@@ -28,13 +28,15 @@ struct StartConnection {
 @MainActor
 final class WindowModel {
 	let app: AppModel
+	private let presenter = SystemEventPresenter()
 
 	init() {
 		// Tests have settings of their own.
 		let id = ProcessInfo.processInfo.environment["WIRED_ID"] ?? "wired-window"
 
 		app = AppModel(settings: Settings(defaults: UserDefaults(suiteName: id)!), certificates: CertificateStore(applicationID: id),
-			passwords: Keychain(service: id), connectsAtStart: true)
+			passwords: Keychain(service: id), eventPresenter: presenter, connectsAtStart: true)
+		presenter.open = { [app] page in app.open(page) }
 	}
 
 	func start() async {

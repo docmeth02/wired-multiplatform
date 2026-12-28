@@ -61,7 +61,7 @@ enum Avatar {
 	}
 }
 
-@MainActor var NSApp: NSApplication { .shared }
+@MainActor var NSApp: NSApplication! { .shared }
 
 extension NSApplication {
 	struct Event {

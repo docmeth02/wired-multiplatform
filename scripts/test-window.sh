@@ -65,6 +65,14 @@ sleep 3
 use 111 private-chat Chat 0 "mousemove 751 123 click 3" "mousemove 722 198 click 1" "sleep 1" & second=$!
 use 112 chat-scrolled Chat 300 "mousemove 520 300 click 4 click 4 click 4 click 4 click 4" "mousemove 520 612 click 1" "key Prior" "key Prior" & third=$!
 wait $first $second $third
+# Somebody else writes to each window that opens from here on, and their answer comes to what is written to them.
+python3 "$(dirname "$0")/other-user.py" "${address#*:}" 3 & other=$!
+sleep 1
+use 113 messages Messages 0 "sleep 3" "mousemove 330 120 click 1" "mousemove 700 612 click 1" "type --delay 40 'Hallo Bea'" "key Return" & first=$!
+use 114 messages-unread News 0 "sleep 3" & second=$!
+use 115 broadcast Messages 0 "sleep 3" "mousemove 330 120 click 1" & third=$!
+wait $first $second $third
+kill $other
 exec 3>&-
 sleep 1
 # The services that each window started for itself.
