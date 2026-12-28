@@ -50,7 +50,7 @@ if ('${WIRED_APP:-}') {
 Remove-Item C:\\b\\window-*.png
 foreach (\$page in '$*' -split ' ') {
 	\$env:WIRED_PAGE = \$page
-	if (\$page -eq 'Start') { Remove-Item Env:WIRED_ADDRESS }
+	if (\$page -eq 'Start') { Remove-Item Env:WIRED_ADDRESS -ErrorAction SilentlyContinue }
 	\$process = Start-Process \$program -ArgumentList \$arguments -PassThru -RedirectStandardError "C:\\b\\\$page.err" -RedirectStandardOutput "C:\\b\\\$page.out"
 	\$handle = \$process.Handle
 	for (\$i = 0; \$i -lt 60 -and -not \$process.HasExited; \$i++) { \$process.Refresh(); if (\$process.MainWindowHandle -ne 0) { break }; Start-Sleep -Milliseconds 200 }

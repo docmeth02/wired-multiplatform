@@ -15,7 +15,9 @@ COPYFILE_DISABLE=1 tar cf - Package.swift Sources wired/WiredMac wired/libwired/
 if (-not \$env:TEPUI) { Remove-Item Env:TEPUI -ErrorAction SilentlyContinue }
 Set-Location C:\\b\\wm
 cmd /c "swift build --scratch-path ${SCRATCH:-C:/b/wm-build} $* > C:\\b\\swift.log 2>&1"
-"swift: \$LASTEXITCODE"
+\$result = \$LASTEXITCODE
+"swift: \$result"
 Get-Content C:\\b\\swift.log -Encoding UTF8 | Select-String -Pattern 'error:|error ' | ForEach-Object { \$_.Line } | Sort-Object -Unique | Select-Object -First 50
 Get-Content C:\\b\\swift.log -Tail 3
+exit \$result
 P

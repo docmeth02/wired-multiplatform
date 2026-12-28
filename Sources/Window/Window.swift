@@ -32,6 +32,15 @@ final class WindowModel {
 			passwords: NoPasswords())
 	}
 
+	/// The Mac app has a page for each bookmark, where another password can be entered. Here the form is for that.
+	var refusedBookmark: Bookmark? { app.availableBookmarks.first { app.refusal(of: $0) != nil } }
+
+	func fillInRefusedBookmark() {
+		guard let bookmark = refusedBookmark else { return }
+
+		app.form = AppModel.Form(address: bookmark.address.displayName, login: bookmark.loginOrGuest, password: "")
+	}
+
 	/// For the scripts that take images.
 	func connect(to address: String, login: String, password: String) async {
 		app.settings.profile = Profile(nick: "Alex", status: "Trial")
@@ -61,10 +70,13 @@ extension WindowModel {
 	}
 }
 
-/// Bookmarks have no passwords yet.
+/// Passwords of bookmarks can't be saved yet. Without one, a bookmark works for guests.
 struct NoPasswords: PasswordStore {
-	func password(for bookmark: Bookmark) async throws -> String { throw KeychainError() }
-	func setPassword(_ password: String, for bookmark: Bookmark) async throws { throw KeychainError() }
+	func password(for bookmark: Bookmark) async throws -> String { "" }
+
+	func setPassword(_ password: String, for bookmark: Bookmark) async throws {
+		if !password.isEmpty { throw KeychainError() }
+	}
 }
 
 struct WindowView: View {
@@ -94,7 +106,14 @@ struct WindowView: View {
 				}
 			}
 		} else {
-			StartView(model: model.app)
+			VStack(spacing: 0) {
+				if let bookmark = model.refusedBookmark, let reason = model.app.refusal(of: bookmark) {
+					Text(verbatim: "\(bookmark.label): \(reason)").foregroundStyle(.red).padding(.top, 24).padding(.horizontal, 24)
+				}
+
+				StartView(model: model.app)
+			}
+			.onChange(of: model.refusedBookmark?.id) { model.fillInRefusedBookmark() }
 		}
 	}
 }
