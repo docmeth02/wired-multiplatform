@@ -1,3 +1,4 @@
 [submodule "wired"]
 	path = wired
 	url = https://github.com/docmeth02/wired.git
+	branch = libwired-windows

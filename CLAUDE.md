@@ -10,12 +10,12 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 | | |
 |---|---|
-| Core on Linux | builds from the unchanged sources of v2.0-beta2 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
+| Core on Linux | builds with the unchanged client sources of v2.0-beta2 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
 | `libwired` on Windows | 44 of 54 files compile with MinGW and thin adapter headers (sources of 2.1); nothing linked or run |
 | Swift on Windows | 6.4.4 compiles and runs a small program. It printed the date in English and in UTC, although Windows was German |
 | TepUI | tried on Linux with commit aff6d768 and the sources of 2.1; not tried on Windows. Its fork doesn't exist yet |
 | Window with the sources of 2.0 | not built yet; `Sources/Window` and its target were written for 2.1 |
-| GitHub | this repository is only local so far |
+| `wired`, branch `libwired-windows` | v2.0-beta2 and an include that new versions of Clang need |
 
 **Next:** step 1.1 of the plan.
 
@@ -82,11 +82,9 @@ On Linux in Docker; the sources are mounted read-only and built from a copy.
 ```sh
 docker build -t wired-multiplatform - < Dockerfile
 docker run -it -v "$PWD":/src:ro wired-multiplatform bash
-cmake -G Ninja -S /src/wired -B /b -DBUILD_TESTING=OFF -DCMAKE_C_FLAGS="-include stdlib.h" && ninja -C /b libwired wired
+cmake -G Ninja -S /src/wired -B /b -DBUILD_TESTING=OFF && ninja -C /b libwired wired
 cp -r /src /p && cd /p && WIRED_BUILD=/b swift build --product WiredProbe
 scripts/run-probe.sh /b .build/debug/WiredProbe
 ```
-
-`-include stdlib.h` replaces an include that `wi-p7-socket.c` lacks for new versions of Clang. It can go once the branch `libwired-windows` has the fix.
 
 The window needs a checkout of TepUI: `TEPUI=<folder> WIRED_BUILD=/b swift build --build-system native -j 1`. With more jobs TepUI needs over 5 GB of memory.
