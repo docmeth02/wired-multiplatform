@@ -1,0 +1,73 @@
+// swift-tools-version:6.2
+
+import Foundation
+import PackageDescription
+
+// The sources of the Mac client come from the submodule in wired/ and are not changed here.
+// WIRED_BUILD is a build folder of CMake with libwired in it. With TEPUI, the folder of a checkout of TepUI, the window is
+// built instead of the core and its probe: there, core and views are one module, as on the Mac.
+let environment = ProcessInfo.processInfo.environment
+let build = environment["WIRED_BUILD"] ?? "build"
+let tepUI = environment["TEPUI"]
+
+let shared = ["Files", "Link", "Model", "Protocol"].map { "wired/WiredMac/\($0)" }
+
+/// Files that only wrap a service of macOS. Those that are needed have a counterpart in Sources/Linux.
+let macOnly = [
+	"Link/CertificateStore.swift", "Link/ServiceBrowser.swift", "Link/Socket.swift",
+	"Model/Announcer.swift", "Model/FileActions.swift", "Model/Icon.swift", "Model/LinkHandler.swift",
+	"Model/OldClient.swift", "Model/OldSettings.swift", "Model/PasswordStore.swift",
+].map { "wired/WiredMac/\($0)" }
+
+let views = [
+	"AccountParts", "AccountsView", "CountBadge", "Descriptions", "LabeledField", "ListSelection", "LoadingView", "NewsView",
+	"PasswordField", "SettingsControls", "SheetFrame",
+].map { "wired/WiredMac/Views/\($0).swift" }
+
+/// A target in the root folder would take all resources below it, also those of the Mac apps.
+func others(in folder: String, than used: [String]) -> [String] {
+	let names = (try? FileManager.default.contentsOfDirectory(atPath: Context.packageDirectory + "/" + folder)) ?? []
+
+	return names.filter { !used.contains($0) }.map { folder + "/" + $0 }.sorted()
+}
+
+let unused = others(in: "wired", than: ["WiredMac"])
+	+ others(in: "wired/WiredMac", than: ["Files", "Link", "Model", "Protocol", "Views", "Localizable.xcstrings"])
+
+let headers: [SwiftSetting] = [.unsafeFlags(["-I\(build)/libwired/include", "-Iwired/libwired", "-DWI_SSL", "-DWI_PTHREADS",
+	"-DWI_RSA", "-DWI_DIGESTS", "-DWI_CIPHERS"].flatMap { ["-Xcc", $0] })]
+/// Off Apple's systems Foundation doesn't bring Observation along.
+let observation: [SwiftSetting] = [.unsafeFlags(["-import-module", "Observation"].flatMap { ["-Xfrontend", $0] })]
+let libraries: [LinkerSetting] = [.unsafeFlags(["-L\(build)/libwired"])]
+	+ ["wired", "ssl", "crypto", "xml2", "sqlite3", "z", "unistring", "tinfo"].map { .linkedLibrary($0) }
+
+var dependencies: [Package.Dependency] = [.package(url: "https://github.com/apple/swift-crypto.git", from: "4.0.0")]
+
+// These have the names of Apple's modules, so that the shared sources need no #if.
+var targets: [Target] = [
+	.target(name: "AppKit", path: "Sources/Modules/AppKit"),
+	.target(name: "CryptoKit", dependencies: [.product(name: "Crypto", package: "swift-crypto")], path: "Sources/Modules/CryptoKit"),
+	.systemLibrary(name: "CWired", path: "Sources/CWired"),
+]
+
+if let tepUI {
+	dependencies.append(.package(name: "TepUI", path: tepUI))
+	targets.append(.executableTarget(name: "WiredWindow",
+		dependencies: ["AppKit", "CryptoKit", "CWired"]
+			+ ["TepUI", "TepGTK", "SwiftUI", "os", "CoreGraphics", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") },
+		// TepUI has the localization itself.
+		path: ".", exclude: macOnly + unused + ["Sources/Linux/LinuxLocalization.swift"], sources: shared + views + ["Sources/Linux", "Sources/Window"],
+		resources: [.copy("wired/WiredMac/Localizable.xcstrings")],
+		swiftSettings: headers + observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])], linkerSettings: libraries))
+} else {
+	targets += [
+		.target(name: "os", path: "Sources/Modules/os"),
+		.target(name: "CoreGraphics", path: "Sources/Modules/CoreGraphics"),
+		.target(name: "UniformTypeIdentifiers", path: "Sources/Modules/UniformTypeIdentifiers"),
+		.target(name: "WiredCore", dependencies: ["os", "AppKit", "CoreGraphics", "UniformTypeIdentifiers", "CryptoKit", "CWired"],
+			path: ".", exclude: macOnly + unused + ["wired/WiredMac/Localizable.xcstrings"], sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Linux"], swiftSettings: headers + observation),
+		.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers, linkerSettings: libraries),
+	]
+}
+
+let package = Package(name: "WiredMultiplatform", dependencies: dependencies, targets: targets)

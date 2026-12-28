@@ -1,0 +1,4 @@
+module CWired {
+	header "shim.h"
+	export *
+}
