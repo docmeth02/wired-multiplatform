@@ -62,7 +62,7 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 - The stand-ins for 2.1 (pictures, link addresses, rights) were removed for 2.0. They are in the research worktree, branch `multiplatform` of the `wired` repository on the development Mac, uncommitted.
 - Foundation knows neither the language nor, unless it is in English, the time zone of Windows. TepUI finds them out; `Sources/Portable/Formats.swift` gives them to what the shared sources format themselves.
 - Bookmarks have no passwords yet, and the window shows one server. The emoji panel of Windows is not tested.
-- The ZIP is large: onnxruntime and DirectML come along with the Windows App SDK, though nothing uses them.
+- The ZIP is large: onnxruntime and DirectML come along with the Windows App SDK. Whether the app runs without them was not tried.
 - Pull requests to `wired` that wait for a decision: [1](https://github.com/docmeth02/wired/pull/1) wakes every waiting thread when a socket is closed on Windows; [2](https://github.com/docmeth02/wired/pull/2) reports unknown server names as errors on Windows and refuses negative numbers for unsigned ones.
 
 ## Rules
