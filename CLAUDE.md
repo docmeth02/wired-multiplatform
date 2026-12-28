@@ -17,7 +17,7 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing and for the default button of a form. On all systems: a file type has no description instead of its identifier, buttons with a stored closure as action are translated, and views with an empty `ArraySlice` can be compared, which ended the app on Windows as soon as it connected to a server with an empty chat |
 | Window with the sources of 2.0 | works on Linux and Windows (`docs/images`): the start page of the Mac app to connect, chat with coloured names and links, news, files, accounts, in the language of the system. In the VM a chat of 1,000 lines scrolls with 55 to 59 pictures a second in a release build (95 % of the gaps below 26 ms) and needs 218 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
 | ZIP for Windows | 140 MB, unpacked 402 MB. Starts without Swift, .NET or MSYS2 in the path, and connects from the start page with the keyboard. Only tried in the VM. With Defender on and the ZIP marked as downloaded, nothing is found or removed; SmartScreen warns of an unknown publisher ("More info", "Run anyway"), the first start takes about 30 seconds and later ones 2 to 5. The first one crashed when it connected to a server with an empty chat; the second doesn't, and logs in to a real server with an account, typed or from a bookmark. Passwords of bookmarks can't be saved yet: the start page asks for them. If the app ends by itself, the reason is in `%LOCALAPPDATA%\wired-window\errors.log` |
-| `wired`, branch `libwired-windows` | v2.0-beta2, the port, an include that new versions of Clang need, and the fixes of pull requests 1 and 2, which are merged into `protocol-1.2`. Pull request 3 (an include for the compiler of Ubuntu 26.04) is open |
+| `wired`, branch `libwired-windows` | v2.0-beta3, the port, an include that new versions of Clang need, and the fixes of pull requests 1 and 2, which are merged into `protocol-1.2`. Pull request 3 (an include for the compiler of Ubuntu 26.04) is open |
 
 **Next:** a friend tries the ZIP on a real PC, for its graphics card and the time of the first start.
 
@@ -25,14 +25,25 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 Goal: the client on Windows and Linux. The server on Windows was asked for and is looked at again after preview 1, see below; until then no work on it. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
 
-1. **Trial on Windows**, with the sources of v2.0-beta2. Each step can end it:
+1. **Trial on Windows**, with the sources of v2.0-beta2. *Passed on 28 December 2026*, except that a friend still tries the ZIP on a real PC. The steps:
    1. *Done.* Swift loads `libwired` as a DLL built with MinGW.
    2. *Done.* Log in to a real `wired`, send and receive, without a window.
    3. *Done.* A window with TepUI and a simple chat.
    4. *Done.* Coloured and bold text with clickable links in one line, 1,000 lines scroll smoothly, umlauts and emoji can be typed. Screen readers are noted, but don't decide.
 
    The server is a throwaway one with made-up accounts on the development Mac. After each round: a short report with images, then go on unless stopped. At the end the user tries a ZIP on a real Windows 11 PC, with Defender turned on.
-2. **Preview 1** for both systems: connecting, bookmarks, passwords, chat, private messages, user list, news, notifications.
+2. **Preview 1** for both systems, *begun*. In this order, each step reviewed by DeepSeek, and the finished work by Fable:
+   1. A clean base: the sources of v2.0-beta3 and what the trial left.
+   2. The main window: the sidebar of the Mac app with several servers, bookmarks, disconnecting.
+   3. Bookmarks with passwords (Credential Manager on Windows, Secret Service on Linux); add, edit and delete them. *Build for the user.*
+   4. People: pictures, idle and away, their info, own nick, status and picture.
+   5. The chat, written new instead of the AppKit view: topic, commands, private chats, prepared for 2.1. *Build for the user.*
+   6. Private messages, unread counts, notifications of the system, news checked. *Build for the user.*
+   7. Settings for all this.
+   8. Packages: ZIP and Flatpak, version number, a notice about new versions; a smaller ZIP and a faster first start if possible.
+   9. All tests on both systems, the final review, a round of the user and their friend. Published only with the user's word.
+
+   Not in it: opening folders and transfers, and what comes after 2.1. Accounts stay as in the trial.
    Then **the server on Windows is discussed again**: only `wired` as a service, or also an app like Wired Server on the Mac. The port of `libwired` is a start, but leaves out what only servers need. To find out first: signals (they reload the settings and end the server), running in the background, rights of files and links in the shared folder, names that Windows doesn't allow, waiting for several sockets at once, and the server tests on Windows.
 3. **Later previews:** files and transfers.
 4. **After 2.1:** move the submodule to its sources, add boards, stored history, pictures and formatting. Then the MVP is complete. Accounts and other administration follow.
@@ -65,7 +76,7 @@ Goal: the client on Windows and Linux. The server on Windows was asked for and i
 - Foundation knows neither the language nor, unless it is in English, the time zone of Windows. TepUI finds them out; `Sources/Portable/Formats.swift` gives them to what the shared sources format themselves.
 - Bookmarks have no passwords yet, and the window shows one server. The emoji panel of Windows is not tested.
 - The ZIP is large: onnxruntime and DirectML come along with the Windows App SDK. Whether the app runs without them was not tried.
-- Pull requests to `wired` that wait for a decision: [1](https://github.com/docmeth02/wired/pull/1) wakes every waiting thread when a socket is closed on Windows; [2](https://github.com/docmeth02/wired/pull/2) reports unknown server names as errors on Windows and refuses negative numbers for unsigned ones.
+- Pull requests to `wired`: 1 and 2 are merged, 3 (an include for the compiler of Ubuntu 26.04) waits.
 
 ## Rules
 
