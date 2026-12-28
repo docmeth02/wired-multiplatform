@@ -3,9 +3,14 @@ import SwiftUI
 /// The counterpart of the one in Views/MainScene.swift: connects at the start, and asks before it ends the connections.
 @MainActor @Observable
 final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializable {
-	enum Question {
-		case quit(losesChanges: Bool)
-		case password(any Error)
+	struct Question: Identifiable {
+		enum Kind {
+			case quit(losesChanges: Bool)
+			case password(any Error)
+		}
+
+		let id = UUID()
+		let kind: Kind
 	}
 
 	/// How long the application waits for the keyring before it ends.
@@ -29,7 +34,7 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 
 	func applicationShouldTerminate(_ application: NSApplication) -> NSApplication.TerminateReply {
 		if model.app.mustConfirmEnd(of: model.app.sessions) {
-			question = .quit(losesChanges: model.app.sessions.contains { $0.hasUnsavedChanges })
+			question = Question(kind: .quit(losesChanges: model.app.sessions.contains { $0.hasUnsavedChanges }))
 
 			return .terminateLater
 		}
@@ -44,11 +49,14 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 	}
 
 	func answer(_ question: Question, quits: Bool) {
+		// Only the first answer counts: closing the question is one as well.
+		guard question.id == self.question?.id else { return }
+
 		self.question = nil
 
 		guard quits else { return reply(false) }
 
-		switch question {
+		switch question.kind {
 		case .quit:
 			model.app.unfinishedEdits.save()
 			savePasswords()
@@ -62,7 +70,7 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 
 		Task {
 			if let error = await saving.value {
-				question = .password(error)
+				question = Question(kind: .password(error))
 			} else {
 				reply(true)
 			}
@@ -86,7 +94,7 @@ struct QuitQuestion: ViewModifier {
 				Button("Quit", role: isDestructive(question) ? .destructive : nil) { delegate.answer(question, quits: true) }
 				Button("Cancel", role: .cancel) { delegate.answer(question, quits: false) }
 			} message: { question in
-				switch question {
+				switch question.kind {
 				case .quit(losesChanges: true): Text("The changes that are not saved will be lost.")
 				case .quit(losesChanges: false): Text("Quitting will disconnect you from all servers.")
 				case .password(let error): Text(error.fullDescription)
@@ -95,19 +103,25 @@ struct QuitQuestion: ViewModifier {
 	}
 
 	private var title: LocalizedStringKey {
-		if case .password = delegate.question {
+		if case .password = delegate.question?.kind {
 			"A password could not be saved. Do you want to quit anyway?"
 		} else {
 			"Are you sure you want to quit?"
 		}
 	}
 
-	/// Only the buttons answer. The Escape key is the one to cancel.
+	/// Closing the question without a button, such as with the Escape key, is a no. A button can come after this.
 	private var isAsking: Binding<Bool> {
-		Binding(get: { delegate.question != nil }, set: { _ in })
+		Binding {
+			delegate.question != nil
+		} set: { isShown in
+			guard !isShown, let question = delegate.question else { return }
+
+			Task { delegate.answer(question, quits: false) }
+		}
 	}
 
 	private func isDestructive(_ question: AppDelegate.Question) -> Bool {
-		if case .quit(losesChanges: false) = question { false } else { true }
+		if case .quit(losesChanges: false) = question.kind { false } else { true }
 	}
 }

@@ -162,15 +162,25 @@ static inline bool wired_passwords_write(const char *service, const char *name, 
 	return !wired_passwords_failed(error, reason) && result;
 }
 
+/// Where nothing keeps passwords there are none to remove.
+static inline bool wired_passwords_has_no_store(GError *error) {
+	return g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) || g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_NAME_HAS_NO_OWNER) ||
+		g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND) || g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CONNECTION_REFUSED);
+}
+
 static inline bool wired_passwords_remove(const char *service, const char *name, char **reason) {
 	GError *error = NULL;
 	// This asks the user to unlock the keyring. Removing leaves out what is locked, without an error.
-	char *secret = wired_passwords_read(service, name, reason);
+	char *secret = secret_password_lookup_sync(wired_passwords_schema(), NULL, &error, "service", service, "bookmark", name, NULL);
 
-	if(!secret)
-		return *reason == NULL;
+	if(!secret) {
+		if(wired_passwords_has_no_store(error))
+			g_clear_error(&error);
 
-	free(secret);
+		return !wired_passwords_failed(error, reason);
+	}
+
+	secret_password_free(secret);
 
 	secret_password_clear_sync(wired_passwords_schema(), NULL, &error, "service", service, "bookmark", name, NULL);
 

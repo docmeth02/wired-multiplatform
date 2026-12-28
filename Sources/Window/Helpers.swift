@@ -2,19 +2,33 @@ import SwiftUI
 
 // What the pages of the Mac app use from files with AppKit code.
 
-/// See Views/AvatarView.swift. Pictures are not decoded yet.
+/// See Views/AvatarView.swift.
 struct AvatarView: View {
 	let nick: String
 	var icon: Icon?
 	let size: CGFloat
 
 	var body: some View {
-		Text(nick.prefix(1).uppercased())
-			.font(.system(size: size * 0.43, weight: .semibold))
-			.foregroundStyle(.white)
-			.frame(width: size, height: size)
-			.background(Color(nsColor: Avatar.color(of: nick)), in: RoundedRectangle(cornerRadius: size * 0.22))
-			.accessibilityHidden(true)
+		Group {
+			if let icon {
+				Image(decorative: icon.image, scale: 1)
+					.resizable()
+					.scaledToFit()
+					.clipShape(shape)
+			} else {
+				Text(nick.prefix(1).uppercased())
+					.font(.system(size: size * 0.43, weight: .semibold))
+					.foregroundStyle(.white)
+					.frame(width: size, height: size)
+					.background(Color(nsColor: Avatar.color(of: nick)), in: shape)
+			}
+		}
+		.frame(width: size, height: size)
+		.accessibilityHidden(true)
+	}
+
+	private var shape: some Shape {
+		RoundedRectangle(cornerRadius: size * 0.22)
 	}
 }
 

@@ -41,15 +41,21 @@ let system = "Sources/Windows"
 let systemOnly = ["Sources/Linux", "wired/WiredMac/Model/ShellCommand.swift"]
 let headers: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-Iwired/libwired/windows"])]
 // Everything else is in the DLL.
-let libraryNames = ["wired", "advapi32"]
-let passwords = Target.systemLibrary(name: "CPasswords", path: "Sources/CPasswords")
+let libraryNames = ["wired", "advapi32", "ole32", "windowscodecs"]
+let services: [Target] = [
+	.systemLibrary(name: "CPasswords", path: "Sources/CPasswords"),
+	.systemLibrary(name: "CPictures", path: "Sources/CPictures"),
+]
 #else
 let system = "Sources/Linux"
 let systemOnly = ["Sources/Windows"]
 let headers: [SwiftSetting] = [.unsafeFlags(["-I\(build)/libwired/include", "-Iwired/libwired", "-DWI_SSL", "-DWI_PTHREADS",
 	"-DWI_RSA", "-DWI_DIGESTS", "-DWI_CIPHERS"].flatMap { ["-Xcc", $0] })]
 let libraryNames = ["wired", "ssl", "crypto", "xml2", "sqlite3", "z", "unistring", "tinfo"]
-let passwords = Target.systemLibrary(name: "CPasswords", path: "Sources/CPasswords", pkgConfig: "libsecret-1", providers: [.apt(["libsecret-1-dev"])])
+let services: [Target] = [
+	.systemLibrary(name: "CPasswords", path: "Sources/CPasswords", pkgConfig: "libsecret-1", providers: [.apt(["libsecret-1-dev"])]),
+	.systemLibrary(name: "CPictures", path: "Sources/CPictures", pkgConfig: "gdk-pixbuf-2.0", providers: [.apt(["libgdk-pixbuf-2.0-dev"])]),
+]
 #endif
 
 /// Off Apple's systems Foundation doesn't bring Observation along.
@@ -65,8 +71,7 @@ var targets: [Target] = [
 	.target(name: "AppKit", path: "Sources/Modules/AppKit"),
 	.target(name: "CryptoKit", dependencies: [.product(name: "Crypto", package: "swift-crypto")], path: "Sources/Modules/CryptoKit"),
 	.systemLibrary(name: "CWired", path: "Sources/CWired"),
-	passwords,
-]
+] + services
 
 if let tepUI {
 	dependencies.append(.package(name: "TepUI", path: tepUI))
@@ -77,7 +82,7 @@ if let tepUI {
 	let backend = "TepGTK"
 	#endif
 
-	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords"]
+	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords", "CPictures"]
 		+ ["TepUI", backend, "SwiftUI", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
 	// TepUI has the localization itself.
 	let withoutLocalization = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
@@ -100,7 +105,7 @@ if let tepUI {
 		.target(name: "os", path: "Sources/Modules/os"),
 		.target(name: "CoreGraphics", path: "Sources/Modules/CoreGraphics"),
 		.target(name: "UniformTypeIdentifiers", path: "Sources/Modules/UniformTypeIdentifiers"),
-		.target(name: "WiredCore", dependencies: ["os", "AppKit", "CoreGraphics", "UniformTypeIdentifiers", "CryptoKit", "CWired", "CPasswords"],
+		.target(name: "WiredCore", dependencies: ["os", "AppKit", "CoreGraphics", "UniformTypeIdentifiers", "CryptoKit", "CWired", "CPasswords", "CPictures"],
 			path: ".", exclude: macOnly + unused + systemOnly + ["wired/WiredMac/Localizable.xcstrings"], sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation),
 		.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers, linkerSettings: libraries),
 	]

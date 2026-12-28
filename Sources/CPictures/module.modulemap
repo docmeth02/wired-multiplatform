@@ -1,0 +1,4 @@
+module CPictures {
+	header "shim.h"
+	export *
+}

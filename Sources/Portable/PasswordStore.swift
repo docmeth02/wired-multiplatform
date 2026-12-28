@@ -29,6 +29,15 @@ struct Keychain: PasswordStore {
 
 	/// Returns an empty string if there is no password.
 	func password(for bookmark: Bookmark) async throws -> String {
+		do {
+			return try await read(bookmark)
+		} catch is KeychainError where bookmark.loginOrGuest == Credentials.guest {
+			// Guests hardly ever have one, and not every Linux desktop has a keyring.
+			return ""
+		}
+	}
+
+	private func read(_ bookmark: Bookmark) async throws -> String {
 		try await runInThread {
 			guard let secret = try call({ wired_passwords_read(service, bookmark.id.uuidString, &$0) }) else { return "" }
 

@@ -48,6 +48,7 @@ if ('${WIRED_APP:-}') {
 \$address = '127.0.0.1:$port'
 \$env:WIRED_ADDRESS = '127.0.0.1:$port'; \$env:WIRED_LOGIN = 'admin'; \$env:WIRED_PASSWORD = 'secret'; \$env:WIRED_LINES = '${WIRED_LINES:-0}'
 \$env:WIRED_ID = 'wired-window-test'
+\$env:WIRED_PICTURE = 'C:\b\wm\tests\pictures\avatar.png'
 Remove-Item "\$env:LOCALAPPDATA\wired-window-test", "\$env:LOCALAPPDATA\wired-window-test.plist" -Recurse -ErrorAction SilentlyContinue
 Remove-Item C:\\b\\window-*.png
 foreach (\$page in '$*' -split ' ') {

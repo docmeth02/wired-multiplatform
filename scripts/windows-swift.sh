@@ -5,7 +5,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../local/windows"
 cd "$here/.."
-COPYFILE_DISABLE=1 tar cf - Package.swift Sources wired/WiredMac wired/libwired/windows scripts | ssh -i "$WINDOWS_KEY" -o IdentitiesOnly=yes -o BatchMode=yes "$WINDOWS_HOST" \
+COPYFILE_DISABLE=1 tar cf - Package.swift Sources wired/WiredMac wired/libwired/windows scripts tests | ssh -i "$WINDOWS_KEY" -o IdentitiesOnly=yes -o BatchMode=yes "$WINDOWS_HOST" \
 	'(if not exist C:\b\wm mkdir C:\b\wm) & tar xf - -C C:\b\wm'
 "$here/windows.sh" <<P
 \$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')

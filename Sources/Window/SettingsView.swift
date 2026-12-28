@@ -68,8 +68,27 @@ struct SettingsView: View {
 private struct ProfileSettings: View {
 	@Bindable var settings: Settings
 
+	@State private var choosesPicture = false
+	@State private var isUnreadable = false
+	@State private var reading: Task<Void, Never>?
+
 	var body: some View {
 		Form {
+			Section {
+				HStack(spacing: 14) {
+					AvatarView(nick: settings.profile.nick, icon: settings.profile.image.flatMap(Icon.init), size: 64)
+
+					Button("Choose Picture…") { choosesPicture = true }
+
+					if settings.profile.image != nil {
+						Button("Remove Picture") {
+							reading?.cancel()
+							settings.profile.image = nil
+						}
+					}
+				}
+			}
+
 			Section {
 				TextField("Nick", text: $settings.profile.nick, prompt: Text(verbatim: NSUserName()))
 					.accessibilityLabel("Nick")
@@ -79,6 +98,23 @@ private struct ProfileSettings: View {
 				SettingsNote("Everyone on the server sees these. A bookmark can have its own nick and status.")
 			}
 		}
+		.fileImporter(isPresented: $choosesPicture, allowedContentTypes: [.image]) { result in
+			guard let url = try? result.get() else { return }
+
+			reading?.cancel()
+			reading = Task {
+				let data = await Icon.data(from: url)
+
+				guard !Task.isCancelled else { return }
+
+				if let data {
+					settings.profile.image = data
+				} else {
+					isUnreadable = true
+				}
+			}
+		}
+		.alert("The picture can't be read", isPresented: $isUnreadable) {}
 	}
 }
 
