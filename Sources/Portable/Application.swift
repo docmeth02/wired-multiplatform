@@ -2,16 +2,6 @@ import Foundation
 
 // What the model takes from the views and from macOS. These are only as large as the model needs them.
 
-/// See Views/TranscriptView.swift.
-@MainActor
-final class TranscriptController {
-	var isAtEnd = true
-
-	init(didReachEnd: @escaping () -> Void) {}
-
-	func scrollToEnd() {}
-}
-
 /// See Model/Announcer.swift. A port would tell the screen reader of the system.
 @MainActor
 final class Announcer {

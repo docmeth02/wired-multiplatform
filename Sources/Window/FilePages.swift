@@ -6,7 +6,7 @@ struct FilesView: View {
 	let session: Session
 	@State private var selection: Set<String> = []
 
-	private var files: [RemoteFile] { session.files.listings[session.files.folder]?.files ?? [] }
+	private var files: [RemoteFile] { model.settings.fileOrder.sort(session.files.listings[session.files.folder]?.files ?? []) }
 
 	var body: some View {
 		Table(files, selection: $selection) {

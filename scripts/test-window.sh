@@ -18,13 +18,13 @@ use() {
 	sleep 0.7
 	local arguments=("$address" admin secret "$page")
 	[ "$page" = Start ] && arguments=()
-	DISPLAY="$display" WIRED_LINES=$lines dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null 2>&1; exec "$@"' - \
+	DISPLAY="$display" WIRED_LINES=$lines WIRED_PICTURE="$source/../tests/pictures/avatar.png" dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null 2>&1; exec "$@"' - \
 		"$window" "${arguments[@]}" > "$images/$name.log" 2>&1 &
 	sleep 9
 	local process; process=$(pgrep -f "^$window${arguments[*]:+ ${arguments[*]}}\$" | while read -r id; do grep -qz "WIRED_LINES=$lines\$" /proc/$id/environ && grep -qz "DISPLAY=$display\$" /proc/$id/environ && echo "$id"; done | head -1)
 	if [ -z "$process" ]; then echo "$name: the window has ended"; else
 		local before after
-		for step in "$@"; do eval "DISPLAY=\"$display\" xdotool $step"; sleep 0.8; done
+		for step in "$@"; do case $step in sleep*) $step;; *) eval "DISPLAY=\"$display\" xdotool $step";; esac; sleep 0.8; done
 		sleep 1.5
 		before=$(awk '{print $14+$15}' /proc/$process/stat); sleep 3; after=$(awk '{print $14+$15}' /proc/$process/stat)
 		echo "$name: $(awk '/VmRSS/{print int($2/1024)}' /proc/$process/status) MB, processor time until now $(awk "BEGIN{print $after/100}") s, while idle $(( (after-before)/3 )) %"
@@ -46,7 +46,23 @@ wait $first $second $third
 # With the password that the one before has saved.
 use 101 bookmark-opened Start 0 "mousemove 110 127 click 1" "mousemove 396 403 click 1" & first=$!
 use 102 chat-1000 Chat 1000 "mousemove 520 300 click 4 click 4 click 4 click 4 click 4" & second=$!
-use 103 quit Chat 0 "mousemove 918 27 click 1" & third=$!
+# The Escape key answers with no, and the question can come again.
+use 103 quit Chat 0 "mousemove 918 27 click 1" "key Escape" "mousemove 918 27 click 1" & third=$!
+wait $first $second $third
+use 104 person-menu Chat 0 "mousemove 751 123 click 3" & first=$!
+use 105 profile Start 0 "mousemove 98 610 click 1" & second=$!
+use 106 person-info Chat 0 "mousemove 751 123 click 3" "mousemove 722 244 click 1" & third=$!
+wait $first $second $third
+# Three lines, of which up brings back the first. A field with two lines is higher.
+use 107 chat-history Chat 0 "mousemove 520 612 click 1" "type --delay 40 first" "key Return" "type --delay 40 second" "key Return" "key Up" "key Up" & first=$!
+use 108 chat-lines Chat 0 "mousemove 520 612 click 1" "type --delay 40 'one line'" "key shift+Return" "type --delay 40 'and another'" & second=$!
+use 109 chat-topic Chat 0 "mousemove 520 612 click 1" "type --delay 40 /top" "key Tab" "type --delay 40 'New topic'" "key Return" "type --delay 40 /unknown" "key Return" & third=$!
+wait $first $second $third
+# Somebody else is the first in the list and gets an invitation.
+use 110 invited Chat 0 "mousemove 520 612 click 1" "type --delay 40 'I am here'" "key Return" "sleep 2" & first=$!
+sleep 3
+use 111 private-chat Chat 0 "mousemove 751 123 click 3" "mousemove 722 198 click 1" "sleep 1" & second=$!
+use 112 chat-scrolled Chat 300 "mousemove 520 300 click 4 click 4 click 4 click 4 click 4" "mousemove 520 612 click 1" "key Prior" "key Prior" & third=$!
 wait $first $second $third
 exec 3>&-
 sleep 1
