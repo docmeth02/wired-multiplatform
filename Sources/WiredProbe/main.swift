@@ -2,6 +2,12 @@ import Foundation
 
 @testable import WiredCore
 
+#if os(Windows)
+let system = "Windows"
+#else
+let system = "Linux"
+#endif
+
 /// Two users on a real server, through the model of Wired Client: WiredProbe <host:port>
 @MainActor
 func run() async throws {
@@ -13,7 +19,7 @@ func run() async throws {
 	let certificates = CertificateStore(applicationID: "wired-probe")
 
 	func logIn(_ nick: String, login: String) async throws -> Session {
-		settings.profile = Profile(nick: nick, status: "on Linux")
+		settings.profile = Profile(nick: nick, status: "on \(system)")
 
 		let credentials = Credentials(login: login, password: login == Credentials.guest ? "" : "secret")
 		let login = try await Login(to: address, with: credentials, as: settings.profile, certificates: certificates)
@@ -39,8 +45,8 @@ func run() async throws {
 
 	print("     \(alex.serverInfo.name), \(alex.security.protocolVersion), \(alex.security.cipher)")
 	try await wait("both see each other") { alex.publicChat.people.map(\.nick) == ["Alex", "Mira"] }
-	mira.submit("Grüße aus Linux 🐧", in: mira.publicChat)
-	try await wait("chat arrives") { alex.publicChat.transcript.entries.last?.plainText == "Mira: Grüße aus Linux 🐧" }
+	mira.submit("Grüße aus \(system) 🐧", in: mira.publicChat)
+	try await wait("chat arrives") { alex.publicChat.transcript.entries.last?.plainText == "Mira: Grüße aus \(system) 🐧" }
 	alex.submit("/topic Friday at 20:00", in: alex.publicChat)
 	try await wait("topic arrives") { mira.publicChat.topic?.text == "Friday at 20:00" }
 	alex.files.open(RemotePath.root)

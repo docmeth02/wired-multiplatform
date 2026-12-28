@@ -5,10 +5,7 @@ actor CertificateStore {
 	private let url: URL
 
 	init(applicationID: String) {
-		let base = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"].map { URL(filePath: $0) }
-			?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config")
-
-		url = base.appending(path: applicationID).appending(path: "certificates.json")
+		url = URL.settingsFolder.appending(path: applicationID).appending(path: "certificates.json")
 	}
 
 	func check(_ fingerprint: String, of address: ServerAddress) throws(LinkError) -> Bool {

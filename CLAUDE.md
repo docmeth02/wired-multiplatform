@@ -6,26 +6,27 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 ## State
 
-*28 December 2026. The trial on Windows has not started. Its test machine has all tools.*
+*28 December 2026. Steps 1.1 and 1.2 of the trial are done: the core of the Mac client works on Windows.*
 
 | | |
 |---|---|
 | Core on Linux | builds with the unchanged client sources of v2.0-beta2 (arm64, Docker). `run-probe.sh` passes in English and German: two users, TLS 1.3, chat, topic, a folder, leaving |
-| `libwired` on Windows | 44 of 54 files compile with MinGW and thin adapter headers (sources of 2.1); nothing linked or run |
+| `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 92 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
+| Core on Windows | builds with the unchanged client sources of v2.0-beta2. `windows-probe.sh` passes: the same as on Linux, but in English although Windows is German |
 | Swift on Windows | 6.4.4 compiles and runs a small program. It printed the date in English and in UTC, although Windows was German |
 | TepUI | tried on Linux with commit aff6d768 and the sources of 2.1; not tried on Windows. Its fork doesn't exist yet |
 | Window with the sources of 2.0 | not built yet; `Sources/Window` and its target were written for 2.1 |
-| `wired`, branch `libwired-windows` | v2.0-beta2 and an include that new versions of Clang need |
+| `wired`, branch `libwired-windows` | v2.0-beta2, the port and an include that new versions of Clang need |
 
-**Next:** step 1.1 of the plan.
+**Next:** step 1.3 of the plan, with a fork of TepUI.
 
 ## Plan
 
 Goal: the client on Windows and Linux. No server on Windows, no port of the server app. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
 
 1. **Trial on Windows**, with the sources of v2.0-beta2. Each step can end it:
-   1. Swift loads `libwired` as a DLL built with MinGW.
-   2. Log in to a real `wired`, send and receive, without a window.
+   1. *Done.* Swift loads `libwired` as a DLL built with MinGW.
+   2. *Done.* Log in to a real `wired`, send and receive, without a window.
    3. A window with TepUI and a simple chat.
    4. Coloured and bold text with clickable links in one line, 1,000 lines scroll smoothly, umlauts and emoji can be typed. Screen readers are noted, but don't decide.
 
@@ -41,6 +42,9 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 - **Connection:** `libwired` is ported to Windows as far as the client needs it, and is the only connection layer on all systems. Nothing of it goes into TepUI.
   - `net/wi-socket.c` is the real work: errors, `recv`/`send`/`closesocket`, timeouts, non-blocking mode. Then time zones, signals, network addresses, regular expressions, home folder.
   - Processes, terminal, syslog and walking through folders are left out, with empty versions where they are registered at startup.
+  - Its adapter is in `libwired/windows`. Swift can't read the headers of libwired there, so `wired-client.h` has the part that the client needs; the build compares it with the real ones. A new function has to be added there.
+  - On Windows closing a socket wakes no thread that waits for it. `wi_windows_cancel()` does that, and `wi_test_socket_close_waiting` tests it.
+  - Windows reports a refused connection only after two seconds, because it tries again.
   - The tests of `libwired` run on Windows too, and keep passing on Mac and Linux.
 - **TepUI:** a public fork, synced at set times. Pull requests to its author at usable milestones.
 - **Shared sources** in `wired/WiredMac` are changed for all systems only after the 2.1 beta; until then stand-ins in `Sources/`.
@@ -53,9 +57,10 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 
 - Are graphics in the VM fast enough to judge scrolling? If not, VMware Fusion or the PC.
 - Does SignPath accept the parts of WinUI and .NET that are shipped along?
-- `O_NOFOLLOW_ANY` is only `O_NOFOLLOW` on Linux; downloads need `openat2` before a release.
+- `O_NOFOLLOW_ANY` only looks at the end of the path, on Linux and Windows; downloads need `openat2` or its equivalent before a release.
+- Files on Windows (`Sources/Windows/CLibrary.swift`) compile but were not tested. `/exec` only fails there.
 - The stand-ins for 2.1 (pictures, link addresses, rights) were removed for 2.0. They are in the research worktree, branch `multiplatform` of the `wired` repository on the development Mac, uncommitted.
-- Dates in the language and time zone of the system on Windows.
+- Texts and dates in the language and time zone of the system on Windows.
 
 ## Rules
 
@@ -69,11 +74,12 @@ Goal: the client on Windows and Linux. No server on Windows, no port of the serv
 | Folder | What |
 |---|---|
 | `wired` | Submodule, not changed here except on its own branch |
-| `Sources/Linux` | Counterparts of the files that only wrap macOS, partly only stand-ins |
+| `Sources/Portable` | Counterparts of the files that only wrap macOS, partly only stand-ins |
+| `Sources/Linux`, `Sources/Windows` | What of the C library and the folders is different there |
 | `Sources/Modules` | Small modules with the names of Apple's, so that shared sources need no `#if` |
 | `Sources/WiredProbe` | Two users on a real server, without a window |
 | `Sources/Window` | The trial window, only built if `TEPUI` is set |
-| `scripts` | `run-probe.sh`, `run-window.sh`, `test-window.sh`; `windows.sh` runs PowerShell on the test machine |
+| `scripts` | `run-probe.sh`, `run-window.sh`, `test-window.sh`; `windows*.sh` for the Windows test machine, see below |
 
 ## Building and testing
 
@@ -86,5 +92,15 @@ cmake -G Ninja -S /src/wired -B /b -DBUILD_TESTING=OFF && ninja -C /b libwired w
 cp -r /src /p && cd /p && WIRED_BUILD=/b swift build --product WiredProbe
 scripts/run-probe.sh /b .build/debug/WiredProbe
 ```
+
+On the Windows test machine, from the Mac; `local/windows` has its address. The probe needs a `wired` that was built on the Mac.
+
+```sh
+scripts/windows-libwired.sh libwired libwired-tests && scripts/windows-tests.sh
+scripts/windows-swift.sh --product WiredProbe
+scripts/windows-probe.sh <build folder of wired>
+```
+
+`windows.sh` runs PowerShell from stdin there, `windows-bash.sh` a script in MSYS2.
 
 The window needs a checkout of TepUI: `TEPUI=<folder> WIRED_BUILD=/b swift build --build-system native -j 1`. With more jobs TepUI needs over 5 GB of memory.

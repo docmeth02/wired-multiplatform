@@ -98,11 +98,11 @@ final class Socket: Sendable {
 			guard let socket = state.withLockUnchecked({ $0.socket }) else { return nil }
 
 			var data = Data(count: maximumCount)
-			let count = data.withUnsafeMutableBytes { wi_socket_read_buffer(socket, timeout, $0.baseAddress, $0.count) }
+			let count = data.withUnsafeMutableBytes { Int(wi_socket_read_buffer(socket, timeout, $0.baseAddress, $0.count)) }
 
 			guard count >= 0 else { throw .lost(Self.lastError()) }
 
-			return count == 0 ? nil : data.prefix(Int(count))
+			return count == 0 ? nil : data.prefix(count)
 		}
 	}
 
@@ -114,7 +114,7 @@ final class Socket: Sendable {
 		try withLibwired { () throws(LinkError) in
 			guard let socket = state.withLockUnchecked({ $0.socket }) else { throw .closedByServer }
 
-			let count = data.withUnsafeBytes { wi_socket_write_buffer(socket, timeout, $0.baseAddress, $0.count) }
+			let count = data.withUnsafeBytes { Int(wi_socket_write_buffer(socket, timeout, $0.baseAddress, $0.count)) }
 
 			guard count == data.count else { throw count == 0 ? .closedByServer : .lost(Self.lastError()) }
 		}
