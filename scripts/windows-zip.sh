@@ -10,7 +10,8 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 $folder = 'C:\b\zip\Wired Classic'
 if (Test-Path C:\b\zip) { Remove-Item C:\b\zip -Recurse -Force }
 New-Item -ItemType Directory $folder | Out-Null
-cmd /c "dotnet publish C:\tepui\src\Sources\TepWinUI\WinUIHost\TepWinUI.Launcher\TepWinUI.Launcher.csproj -c Release -p:Platform=x64 --self-contained true -o `"$folder`" > C:\b\publish.log 2>&1"
+# Notifications and the Task Manager show the title of the program.
+cmd /c "dotnet publish C:\tepui\src\Sources\TepWinUI\WinUIHost\TepWinUI.Launcher\TepWinUI.Launcher.csproj -c Release -p:Platform=x64 `"-p:AssemblyTitle=Wired Classic`" `"-p:Product=Wired Classic`" --self-contained true -o `"$folder`" > C:\b\publish.log 2>&1"
 if ($LASTEXITCODE) { Get-Content C:\b\publish.log -Tail 20; exit 1 }
 Get-ChildItem $folder -Filter *.pdb -Recurse | Remove-Item
 Rename-Item "$folder\TepWinUI.Launcher.exe" 'Wired Classic.exe'
@@ -18,6 +19,7 @@ Rename-Item "$folder\TepWinUI.Launcher.exe" 'Wired Classic.exe'
 Rename-Item "$folder\TepWinUI.Launcher.pri" 'Wired Classic.pri'
 $window = Get-ChildItem C:\b\wr -Recurse -Filter WiredWindow.dll | Select-Object -First 1
 Copy-Item (Join-Path $window.DirectoryName '*.dll'), C:\b\wired-build\libwired\libwired.dll, C:\b\wm\wired\WiredMac\Localizable.xcstrings $folder
+Copy-Item C:\b\wm\Sources\Texts\*.lproj $folder -Recurse
 # What the DLLs need of Swift, but not what Windows has.
 $runtimes = $env:Path -split ';' | Where-Object { $_ -like '*Swift\Runtimes*' }
 Copy-Item ($runtimes | ForEach-Object { "$_\*.dll" }) $folder

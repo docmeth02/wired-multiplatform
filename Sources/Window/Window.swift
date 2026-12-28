@@ -10,10 +10,12 @@ struct WindowApp: App {
 				.modifier(QuitQuestion(delegate: delegate))
 		}
 		.defaultSize(width: 1180, height: 760)
+		.commands { WiredCommands(model: delegate.model.app) }
 
 		SwiftUI.Settings {
 			SettingsView(model: delegate.model.app)
 		}
+		.defaultSize(SettingsView.size)
 	}
 }
 

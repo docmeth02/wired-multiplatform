@@ -1,5 +1,6 @@
 #!/bin/bash
 # Uses the window like a user would: test-window.sh <build folder> <WiredWindow> <folder for images>
+# WIRED_ONLY is a pattern of grep for the names of the windows to use, if not all.
 set -u
 source=$(cd "$(dirname "$0")/../wired" && pwd)
 folder=$(mktemp -d); chmod 700 "$folder"
@@ -14,6 +15,7 @@ address="127.0.0.1:$(head -1 "$folder/port")"
 # The page Start is that to connect, without a server. All windows keep passwords in a keyring of this test.
 use() {
 	local display=":$1" name=$2 page=$3 lines=$4; shift 4
+	grep -qE "${WIRED_ONLY:-.}" <<< "$name" || return 0
 	Xvfb "$display" -screen 0 1040x700x24 > /dev/null 2>&1 & local screen=$!
 	sleep 0.7
 	local arguments=("$address" admin secret "$page")
@@ -73,6 +75,22 @@ use 114 messages-unread News 0 "sleep 3" & second=$!
 use 115 broadcast Messages 0 "sleep 3" "mousemove 330 120 click 1" & third=$!
 wait $first $second $third
 kill $other
+# The first opens the settings, and the arrow keys go through its pages.
+use 116 settings-chat Start 0 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down" & first=$!
+use 117 settings-notifications Start 0 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down Down" & second=$!
+use 118 menu Chat 0 "mousemove 228 28 click 1" "sleep 1" "key Down Down Down Right" & third=$!
+wait $first $second $third
+use 119 menu-key Chat 0 "mousemove 520 612 click 1" "type --delay 40 'still here'" "key ctrl+n" & first=$!
+# The font is chosen in the settings, over a chat that shows it at once.
+use 120 chat-font Chat 5 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down" "mousemove 700 142 click 1" "sleep 1" "mousemove 700 400 click 1" "sleep 1" "mousemove 772 33 click 1" "sleep 1" & second=$!
+wait $first $second
+# Two new bookmarks in the settings. The next click is on the other one while a field has the cursor, or one is removed.
+page='"mousemove 98 610 click 1" "sleep 1" "key Down" "sleep 1" "mousemove 231 561 click 1" "sleep 1" "mousemove 231 561 click 1" "sleep 1"'
+eval use 121 settings-bookmarks Start 0 $page '"mousemove 560 290 click 1" "type --delay 20 ab" "mousemove 270 143 click 1" "mousemove 560 290 click 1" "type --delay 20 cd" "mousemove 270 180 click 1" "mousemove 560 137 click 1" "type --delay 20 Second"' & first=$!
+eval use 122 settings-removed Start 0 $page '"mousemove 266 561 click 1" "sleep 1" "mousemove 483 349 click 1" "sleep 1"' & second=$!
+# The question before it quits, answered with yes: the window is gone.
+use 123 quit-answered Chat 0 "mousemove 932 28 click 1" "sleep 1" "mousemove 560 369 click 1" "sleep 2" & third=$!
+wait $first $second $third
 exec 3>&-
 sleep 1
 # The services that each window started for itself.

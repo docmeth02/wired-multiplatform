@@ -60,8 +60,8 @@ struct InputField: View {
 			}
 		case .upArrow where press.modifiers.isEmpty: return recall(.previous)
 		case .downArrow where press.modifiers.isEmpty: return recall(.next)
-		case .pageUp: return onKey(.scroll(.pageUp)) ? .handled : .ignored
-		case .pageDown: return onKey(.scroll(.pageDown)) ? .handled : .ignored
+		case .pageUp where press.modifiers.isEmpty: return onKey(.scroll(.pageUp)) ? .handled : .ignored
+		case .pageDown where press.modifiers.isEmpty: return onKey(.scroll(.pageDown)) ? .handled : .ignored
 		case .home where press.modifiers == .control: return onKey(.scroll(.start)) ? .handled : .ignored
 		case .end where press.modifiers == .control: return onKey(.scroll(.end)) ? .handled : .ignored
 		default: return .ignored

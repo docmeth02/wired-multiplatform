@@ -1,0 +1,13 @@
+/* What the catalogue of the Mac app doesn't have. */
+"File" = "Fichier";
+"Edit" = "Édition";
+"Window" = "Fenêtre";
+"Help" = "Aide";
+"Settings" = "Réglages";
+"Settings…" = "Réglages…";
+"Undo" = "Annuler";
+"Redo" = "Rétablir";
+"Copy" = "Copier";
+"Taskbar" = "Barre des tâches";
+"Ask for attention in the taskbar" = "Attirer l’attention dans la barre des tâches";
+"%@: ask for attention in the taskbar" = "%@ : attirer l’attention dans la barre des tâches";

@@ -20,7 +20,7 @@ let macOnly = [
 ].map { "wired/WiredMac/\($0)" }
 
 let views = [
-	"AccountParts", "AccountsView", "BookmarkSettings", "BookmarkView", "CountBadge", "Descriptions", "EventSettings",
+	"AccountParts", "AccountsView", "BookmarkSettings", "BookmarkView", "ChatSettings", "CountBadge", "Descriptions",
 	"ImportView", "LabeledField", "LinkedText", "ListSelection", "LoadingView", "MainView", "MessagesView", "NewsView",
 	"PasswordField", "PeopleView", "ServerInfoView", "SettingsControls", "SessionView", "SheetFrame",
 	"Sheets", "SidebarView", "SplitPage", "StartView", "SystemEventPresenter", "TrackerView", "UserInfoView",
@@ -93,11 +93,11 @@ if let tepUI {
 	// The launcher of TepUI has the window and loads this as a DLL. The catalogue of texts belongs next to it.
 	products.append(.library(name: "WiredWindow", type: .dynamic, targets: ["WiredWindow"]))
 	targets.append(.target(name: "WiredWindow", dependencies: modules, path: ".",
-		exclude: withoutLocalization + ["wired/WiredMac/Localizable.xcstrings"], sources: sources,
+		exclude: withoutLocalization + ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"], sources: sources,
 		swiftSettings: settings, linkerSettings: libraries))
 	#else
 	targets.append(.executableTarget(name: "WiredWindow", dependencies: modules, path: ".",
-		exclude: withoutLocalization, sources: sources, resources: [.copy("wired/WiredMac/Localizable.xcstrings")],
+		exclude: withoutLocalization, sources: sources, resources: [.copy("wired/WiredMac/Localizable.xcstrings")] + ["de", "fr", "it", "ja"].map { .copy("Sources/Texts/\($0).lproj") },
 		swiftSettings: settings, linkerSettings: libraries))
 	#endif
 } else {
@@ -106,7 +106,7 @@ if let tepUI {
 		.target(name: "CoreGraphics", path: "Sources/Modules/CoreGraphics"),
 		.target(name: "UniformTypeIdentifiers", path: "Sources/Modules/UniformTypeIdentifiers"),
 		.target(name: "WiredCore", dependencies: ["os", "AppKit", "CoreGraphics", "UniformTypeIdentifiers", "CryptoKit", "CWired", "CPasswords", "CPictures"],
-			path: ".", exclude: macOnly + unused + systemOnly + ["wired/WiredMac/Localizable.xcstrings"], sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation),
+			path: ".", exclude: macOnly + unused + systemOnly + ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"], sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation),
 		.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers, linkerSettings: libraries),
 	]
 }

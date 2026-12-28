@@ -49,7 +49,9 @@ public static class Screen2 {
 \$window = Get-ChildItem C:\\b\\ww -Recurse -Filter WiredWindow.dll | Select-Object -First 1
 \$launcher = Get-ChildItem C:\\tepui\\src\\Sources\\TepWinUI\\WinUIHost\\TepWinUI.Launcher\\bin\\x64\\Release -Recurse -Filter TepWinUI.Launcher.exe | Select-Object -First 1
 \$env:Path = "\$(\$window.DirectoryName);C:\\b\\wired-build\\libwired;" + [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-\$env:TEPUI_ASSETS_DIR = 'C:\b\wm\wired\WiredMac'
+New-Item -ItemType Directory C:\b\texts -Force | Out-Null
+Copy-Item C:\b\wm\wired\WiredMac\Localizable.xcstrings, C:\b\wm\Sources\Texts\*.lproj C:\b\texts -Recurse -Force
+\$env:TEPUI_ASSETS_DIR = 'C:\b\texts'
 \$program = \$launcher.FullName
 \$arguments = '--dll', \$window.FullName, '--entry', 'wired_window_create_session', '--title', '"Wired Classic"'
 if ('${WIRED_APP:-}') {

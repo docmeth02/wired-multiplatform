@@ -3,7 +3,7 @@ import SwiftUI
 /// The counterpart of Views/SettingsView.swift, with the pages that this application has something for.
 struct SettingsView: View {
 	enum Page: CaseIterable, Identifiable {
-		case profile, bookmarks, connections
+		case profile, bookmarks, connections, chat, notifications
 
 		var id: Self { self }
 
@@ -12,6 +12,8 @@ struct SettingsView: View {
 			case .profile: "Profile"
 			case .bookmarks: "Bookmarks"
 			case .connections: "Connections"
+			case .chat: "Chat"
+			case .notifications: "Notifications"
 			}
 		}
 
@@ -20,6 +22,8 @@ struct SettingsView: View {
 			case .profile: "person.crop.circle"
 			case .bookmarks: "bookmark"
 			case .connections: "cable.connector"
+			case .chat: "bubble.left"
+			case .notifications: "bell"
 			}
 		}
 	}
@@ -52,7 +56,8 @@ struct SettingsView: View {
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 		}
-		.frame(width: Self.size.width, height: Self.size.height)
+		// The window can be made smaller and larger here.
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
 	}
 
 	@ViewBuilder
@@ -61,6 +66,8 @@ struct SettingsView: View {
 		case .profile: ProfileSettings(settings: model.settings)
 		case .bookmarks: BookmarkSettings(model: model, settings: model.settings)
 		case .connections: ConnectionSettings(settings: model.settings)
+		case .chat: ChatSettings(settings: model.settings)
+		case .notifications: EventSettings(settings: model.settings)
 		}
 	}
 }

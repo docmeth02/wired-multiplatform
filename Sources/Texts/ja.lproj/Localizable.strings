@@ -1,0 +1,13 @@
+/* What the catalogue of the Mac app doesn't have. */
+"File" = "ファイル";
+"Edit" = "編集";
+"Window" = "ウインドウ";
+"Help" = "ヘルプ";
+"Settings" = "設定";
+"Settings…" = "設定…";
+"Undo" = "取り消す";
+"Redo" = "やり直す";
+"Copy" = "コピー";
+"Taskbar" = "タスクバー";
+"Ask for attention in the taskbar" = "タスクバーで通知する";
+"%@: ask for attention in the taskbar" = "%@：タスクバーで通知する";

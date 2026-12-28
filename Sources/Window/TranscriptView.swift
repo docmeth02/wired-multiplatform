@@ -307,6 +307,12 @@ private extension ChatAppearance.Color {
 	}
 }
 
+extension NSColor {
+	convenience init(_ color: ChatAppearance.Color) {
+		self.init(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1)
+	}
+}
+
 extension Color {
 	init(_ color: ChatAppearance.Color) {
 		self.init(.sRGB, red: color.red, green: color.green, blue: color.blue)
