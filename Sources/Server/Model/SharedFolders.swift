@@ -42,7 +42,8 @@ final class SharedFolders {
 			throw serverError(String(localized: "“\(target)” cannot be added"), String(localized: "It is in the files folder already, or the files folder is in it."))
 		}
 
-		let name = (target as NSString).lastPathComponent
+		// A drive of Windows, such as "D:", is called by its letter.
+		let name = target.count == 2 && target.hasSuffix(":") ? String(target.prefix(1)) : (target as NSString).lastPathComponent
 		var free = name, number = 2
 
 		while StoredFile.exists(folder + "/" + free) {
