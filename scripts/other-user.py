@@ -2,7 +2,7 @@
 """Somebody else on a test server: other-user.py <port> [seconds]
 
 Waits for each Alex, as the windows of the tests call themselves, and after some seconds writes two messages to them, a
-broadcast and news. Answers their messages."""
+broadcast and news. Answers their messages, joins their private chats, and prints what it sees of them."""
 import hashlib, socket, ssl, sys, threading, time
 
 FS, EOT = "\34", "\4"
@@ -45,5 +45,17 @@ while data := connection.recv(65536):
         if code in ("302", "310") and fields[5] == "Alex" and fields[1] not in known:
             known.add(fields[1])
             threading.Thread(target=write_to, args=(fields[1],), daemon=True).start()
+        elif code == "304" and fields[0] in known:
+            print("Bea sees:", fields[4], "|", fields[5], flush=True)
+        elif code == "340" and fields[0] in known:
+            print("Bea sees a picture of", len(fields[1]), "characters", flush=True)
+        elif code == "341":
+            print("Bea sees the topic:", fields[5], flush=True)
+        elif code == "331":
+            send("JOIN", fields[0])
+            send("SAY", fields[0], "Just the two of us")
+        elif code == "300" and fields[0] != "1" and fields[1] in known:
+            print("Bea reads in private:", fields[2], flush=True)
+            send("SAY", fields[0], "You said: " + fields[2])
         elif code == "305" and fields[0] in known:
             send("MSG", fields[0], "You wrote: " + fields[1])

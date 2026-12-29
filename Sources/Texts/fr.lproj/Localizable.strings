@@ -16,3 +16,9 @@
 "Ascending" = "Croissant";
 "Descending" = "Décroissant";
 "Show in Finder" = "Afficher dans le dossier";
+"A new version is available." = "Une nouvelle version est disponible.";
+"Show Download Page" = "Afficher la page de téléchargement";
+"Later" = "Plus tard";
+"Wired Classic %@ can be downloaded. This is version %@." = "Wired Classic %@ peut être téléchargé. Cette version est la %@.";
+"Tell me about new versions of Wired Classic" = "M’informer des nouvelles versions de Wired Classic";
+"Once a day, this asks GitHub for the newest version. Nothing else is sent, and nothing is downloaded." = "Une fois par jour, la version la plus récente est demandée à GitHub. Rien d’autre n’est envoyé et rien n’est téléchargé.";

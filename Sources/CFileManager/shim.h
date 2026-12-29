@@ -1,4 +1,4 @@
-/* Shows a file in Explorer, or in the file manager of Linux. */
+/* Shows a file in Explorer or the file manager of Linux, and has their names for the kinds of files. */
 
 #ifndef WIRED_FILE_MANAGER_H
 #define WIRED_FILE_MANAGER_H
@@ -18,9 +18,32 @@ static inline void wired_file_manager_show(const wchar_t *path) {
 	}
 }
 
+/* "MP3 File" for "file.mp3", whether or not there is such a file. */
+static inline int wired_file_kind(const wchar_t *name, wchar_t kind[80]) {
+	SHFILEINFOW info;
+
+	if(!SHGetFileInfoW(name, FILE_ATTRIBUTE_NORMAL, &info, sizeof(info), SHGFI_USEFILEATTRIBUTES | SHGFI_TYPENAME))
+		return 0;
+
+	memcpy(kind, info.szTypeName, sizeof(info.szTypeName));
+	kind[79] = 0;
+
+	return 1;
+}
+
 #else
 
 #include <gio/gio.h>
+
+/* "MP3 audio" for "file.mp3", to be freed with g_free(). NULL if the kind is not known. */
+static inline char *wired_file_kind(const char *name) {
+	char *type = g_content_type_guess(name, NULL, 0, NULL);
+	char *kind = g_content_type_is_unknown(type) ? NULL : g_content_type_get_description(type);
+
+	g_free(type);
+
+	return kind;
+}
 
 static inline void wired_file_manager_open(char *folder) {
 	g_app_info_launch_default_for_uri_async(folder, NULL, NULL, NULL, NULL);

@@ -10,16 +10,23 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 $folder = 'C:\b\zip\Wired Classic'
 if (Test-Path C:\b\zip) { Remove-Item C:\b\zip -Recurse -Force }
 New-Item -ItemType Directory $folder | Out-Null
+$version = ([xml](Get-Content C:\b\wm\packages\Info.plist)).plist.dict.string
+$number = (($version -replace '-.*') + '.0.0').Split('.')[0..3] -join '.'
 # Notifications and the Task Manager show the title of the program.
-cmd /c "dotnet publish C:\tepui\src\Sources\TepWinUI\WinUIHost\TepWinUI.Launcher\TepWinUI.Launcher.csproj -c Release -p:Platform=x64 `"-p:AssemblyTitle=Wired Classic`" `"-p:Product=Wired Classic`" --self-contained true -o `"$folder`" > C:\b\publish.log 2>&1"
+$properties = '-p:Platform=x64', '"-p:AssemblyTitle=Wired Classic"', '"-p:Product=Wired Classic"', '-p:Company=docmeth02', "-p:Version=$version", "-p:FileVersion=$number",
+	'-p:IncludeSourceRevisionInInformationalVersion=false', '-p:ApplicationIcon=C:\b\wm\packages\WiredClassic.ico'
+cmd /c "dotnet publish C:\tepui\src\Sources\TepWinUI\WinUIHost\TepWinUI.Launcher\TepWinUI.Launcher.csproj -c Release $properties --self-contained true -o `"$folder`" > C:\b\publish.log 2>&1"
 if ($LASTEXITCODE) { Get-Content C:\b\publish.log -Tail 20; exit 1 }
 Get-ChildItem $folder -Filter *.pdb -Recurse | Remove-Item
+# Machine learning, which comes along with the Windows App SDK.
+Get-ChildItem $folder -File | Where-Object { $_.Name -match '^(onnxruntime|DirectML|Microsoft\.(ML\.OnnxRuntime|Windows\.AI)\b)' } | Remove-Item
 Rename-Item "$folder\TepWinUI.Launcher.exe" 'Wired Classic.exe'
 # Windows looks for the resources under the name of the program.
 Rename-Item "$folder\TepWinUI.Launcher.pri" 'Wired Classic.pri'
 $window = Get-ChildItem C:\b\wr -Recurse -Filter WiredWindow.dll | Select-Object -First 1
 Copy-Item (Join-Path $window.DirectoryName '*.dll'), C:\b\wired-build\libwired\libwired.dll, C:\b\wm\wired\WiredMac\Localizable.xcstrings $folder
 Copy-Item C:\b\wm\Sources\Texts\*.lproj $folder -Recurse
+Copy-Item C:\b\wm\packages\Info.plist $folder
 # What the DLLs need of Swift, but not what Windows has.
 $runtimes = $env:Path -split ';' | Where-Object { $_ -like '*Swift\Runtimes*' }
 Copy-Item ($runtimes | ForEach-Object { "$_\*.dll" }) $folder

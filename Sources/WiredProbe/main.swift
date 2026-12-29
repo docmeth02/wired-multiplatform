@@ -171,6 +171,39 @@ func checkPaths() throws {
 }
 
 /// Two users on a real server, through the model of Wired Client: WiredProbe <host:port>
+/// Shows the servers that announce themselves on the local network, and where they are. `dns-sd -R` announces one without a server.
+@MainActor
+func checkNetwork() async throws {
+	let browser = BonjourBrowser()
+	let search = Task { @MainActor in
+		var found: [LocalServer] = []
+
+		for await servers in browser.servers() {
+			found = servers
+			print("     \(servers.count) found")
+		}
+
+		return found
+	}
+
+	try await Task.sleep(for: .seconds(6))
+	search.cancel()
+
+	for server in await search.value {
+		let start = ContinuousClock.now
+		let address = try await browser.address(of: server)
+
+		print("     \(server.name): \(address), after \(ContinuousClock.now - start)")
+	}
+
+	do {
+		_ = try await browser.address(of: LocalServer(name: "nobody", domain: "local"))
+		fatalError("a server that isn't there was found")
+	} catch let error as LinkError {
+		print("ok   a server that isn't there: \(error)")
+	}
+}
+
 @MainActor
 func run() async throws {
 	guard CommandLine.arguments.count > 1, let address = ServerAddress(CommandLine.arguments[1]) else {
@@ -247,6 +280,8 @@ func run() async throws {
 
 if CommandLine.arguments.dropFirst().first == "passwords" {
 	try await checkPasswords()
+} else if CommandLine.arguments.dropFirst().first == "network" {
+	try await checkNetwork()
 } else if CommandLine.arguments.dropFirst().first == "paths" {
 	try checkPaths()
 } else if CommandLine.arguments.dropFirst().first == "pictures" {

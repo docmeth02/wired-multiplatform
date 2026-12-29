@@ -24,7 +24,7 @@ final class Socket: Sendable {
 	private static let connectTimeout: TimeInterval = 30
 	private static let writeTimeout: TimeInterval = 5
 	private static let wired2Port = 4871
-	private static let start: Void = wi_initialize()
+	static let start: Void = wi_initialize()
 
 	// TepUI's lock has no init(uncheckedState:).
 	private nonisolated(unsafe) let state = OSAllocatedUnfairLock(initialState: State())
@@ -144,7 +144,7 @@ final class Socket: Sendable {
 }
 
 /// libwired needs to know the threads that use it, and a pool in each.
-private func withLibwired<Result, Failure>(_ body: () throws(Failure) -> Result) throws(Failure) -> Result {
+func withLibwired<Result, Failure>(_ body: () throws(Failure) -> Result) throws(Failure) -> Result {
 	let isKnown = wi_thread_current_thread() != nil
 
 	if !isKnown {

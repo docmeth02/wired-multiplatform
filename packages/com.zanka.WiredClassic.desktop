@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Wired Classic
+GenericName=Chat, News and Files
+GenericName[de]=Chat, Neuigkeiten und Dateien
+GenericName[fr]=Chat, nouvelles et fichiers
+GenericName[it]=Chat, notizie e file
+GenericName[ja]=チャット、ニュース、ファイル
+Exec=wired-classic
+Icon=com.zanka.WiredClassic
+StartupWMClass=com.zanka.WiredClassic
+Categories=Network;Chat;FileTransfer;
+Terminal=false

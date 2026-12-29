@@ -52,23 +52,3 @@ actor CertificateStore {
 		return fingerprints
 	}
 }
-
-/// See Link/ServiceBrowser.swift. Linux would need Avahi for a real one.
-struct LocalServer: Hashable, Identifiable, Sendable {
-	var name: String
-	var domain: String
-
-	var id: Self { self }
-}
-
-@MainActor
-protocol ServiceBrowser {
-	func servers() -> AsyncStream<[LocalServer]>
-	func address(of server: LocalServer) async throws -> ServerAddress
-}
-
-struct BonjourBrowser: ServiceBrowser {
-	/// Finds none, but doesn't end: the page shows the search until some time has passed.
-	func servers() -> AsyncStream<[LocalServer]> { AsyncStream { _ in } }
-	func address(of server: LocalServer) async throws -> ServerAddress { throw LinkError.notConnected("") }
-}

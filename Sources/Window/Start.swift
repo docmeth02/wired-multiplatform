@@ -57,7 +57,7 @@ extension StartConnection {
 @main @MainActor
 struct WiredWindow {
 	static func main() {
-		let host = GTK4AppHost(applicationID: "com.zanka.wired.Window", title: "Wired Classic")
+		let host = GTK4AppHost(applicationID: "com.zanka.WiredClassic", title: "Wired Classic")
 
 		_ = host.run(app: WindowApp())
 	}

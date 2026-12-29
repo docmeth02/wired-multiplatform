@@ -31,6 +31,7 @@ struct SettingsView: View {
 	static let size = CGSize(width: 800, height: 600)
 
 	let model: AppModel
+	let updates: Updates
 
 	private var page: Page { model.settingsPage }
 
@@ -65,7 +66,7 @@ struct SettingsView: View {
 		switch page {
 		case .profile: ProfileSettings(settings: model.settings)
 		case .bookmarks: BookmarkSettings(model: model, settings: model.settings)
-		case .connections: ConnectionSettings(settings: model.settings)
+		case .connections: ConnectionSettings(settings: model.settings, updates: updates)
 		case .chat: ChatSettings(settings: model.settings)
 		case .notifications: EventSettings(settings: model.settings)
 		}
@@ -127,6 +128,7 @@ private struct ProfileSettings: View {
 
 private struct ConnectionSettings: View {
 	@Bindable var settings: Settings
+	@Bindable var updates: Updates
 
 	var body: some View {
 		Form {
@@ -138,6 +140,12 @@ private struct ConnectionSettings: View {
 
 			Section {
 				SettingsToggle("Ask before disconnecting", isOn: $settings.confirmsDisconnect)
+			}
+
+			Section {
+				SettingsToggle("Tell me about new versions of Wired Classic", isOn: $updates.isOn)
+			} footer: {
+				SettingsNote("Once a day, this asks GitHub for the newest version. Nothing else is sent, and nothing is downloaded.")
 			}
 		}
 	}

@@ -107,7 +107,7 @@ if let tepUI {
 		.target(name: "os", path: "Sources/Modules/os"),
 		.target(name: "CoreGraphics", path: "Sources/Modules/CoreGraphics"),
 		.target(name: "UniformTypeIdentifiers", path: "Sources/Modules/UniformTypeIdentifiers"),
-		.target(name: "WiredCore", dependencies: ["os", "AppKit", "CoreGraphics", "UniformTypeIdentifiers", "CryptoKit", "CWired", "CPasswords", "CPictures"],
+		.target(name: "WiredCore", dependencies: ["os", "AppKit", "CoreGraphics", "UniformTypeIdentifiers", "CryptoKit", "CWired", "CPasswords", "CPictures", "CFileManager"],
 			path: ".", exclude: macOnly + unused + systemOnly + ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"], sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation),
 		.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers, linkerSettings: libraries),
 	]

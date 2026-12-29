@@ -1,9 +1,10 @@
-/// Linux has this in the shared MIME database, which a port would read.
+/// As much of a file's type as the core needs, which is built without TepUI.
 public struct UTType: Sendable {
-	public static let data = UTType()
+	public static let data = UTType(filenameExtension: "", conformingTo: nil)!
 
-	public var localizedDescription: String?
+	public let preferredFilenameExtension: String?
 
-	public init?(filenameExtension: String, conformingTo type: UTType) { nil }
-	private init() {}
+	public init?(filenameExtension: String, conformingTo type: UTType?) {
+		preferredFilenameExtension = filenameExtension.isEmpty ? nil : filenameExtension
+	}
 }

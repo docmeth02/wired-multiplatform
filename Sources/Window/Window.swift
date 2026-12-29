@@ -10,6 +10,7 @@ struct WindowApp: App {
 				.modifier(QuitQuestion(delegate: delegate))
 				.modifier(UploadDialog())
 				.modifier(PreviewWindows(previews: delegate.model.app.previews))
+				.modifier(UpdateNotice(updates: delegate.model.updates))
 		}
 		.defaultSize(width: 1180, height: 760)
 		.commands { WiredCommands(model: delegate.model.app) }
@@ -20,7 +21,7 @@ struct WindowApp: App {
 		.defaultSize(width: 640, height: 700)
 
 		SwiftUI.Settings {
-			SettingsView(model: delegate.model.app)
+			SettingsView(model: delegate.model.app, updates: delegate.model.updates)
 		}
 		.defaultSize(SettingsView.size)
 	}
@@ -37,13 +38,17 @@ struct StartConnection {
 @MainActor
 final class WindowModel {
 	let app: AppModel
+	let updates: Updates
 	private let presenter = SystemEventPresenter()
 
 	init() {
 		// Tests have settings of their own.
 		let id = ProcessInfo.processInfo.environment["WIRED_ID"] ?? "wired-window"
 
-		app = AppModel(settings: Settings(defaults: UserDefaults(suiteName: id)!), certificates: CertificateStore(applicationID: id),
+		let defaults = UserDefaults(suiteName: id)!
+
+		updates = Updates(defaults: defaults)
+		app = AppModel(settings: Settings(defaults: defaults), certificates: CertificateStore(applicationID: id),
 			passwords: Keychain(service: id), eventPresenter: presenter, connectsAtStart: true)
 		presenter.open = { [app] page in app.open(page) }
 	}

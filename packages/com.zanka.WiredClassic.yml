@@ -1,0 +1,34 @@
+# Puts together what scripts/linux-flatpak.sh has built and collected.
+app-id: com.zanka.WiredClassic
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: wired-classic
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  # Where downloads go, unless another folder is chosen.
+  - --filesystem=xdg-download
+  # The number of unread messages in the dock, and "Show in Folder".
+  - --talk-name=com.canonical.Unity
+  - --talk-name=org.freedesktop.FileManager1
+modules:
+  - name: wired-classic
+    buildsystem: simple
+    build-options:
+      no-debuginfo: true
+      strip: true
+    build-commands:
+      - install -d /app/bin /app/lib
+      - cp -a bin/. /app/bin/
+      - cp -a lib/. /app/lib/
+      - install -Dm644 com.zanka.WiredClassic.desktop -t /app/share/applications
+      - install -Dm644 com.zanka.WiredClassic.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 com.zanka.WiredClassic.png -t /app/share/icons/hicolor/128x128/apps
+    sources:
+      - type: dir
+        path: .

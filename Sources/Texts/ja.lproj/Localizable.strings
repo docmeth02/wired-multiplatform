@@ -16,3 +16,9 @@
 "Ascending" = "昇順";
 "Descending" = "降順";
 "Show in Finder" = "フォルダで表示";
+"A new version is available." = "新しいバージョンがあります。";
+"Show Download Page" = "ダウンロードページを表示";
+"Later" = "あとで";
+"Wired Classic %@ can be downloaded. This is version %@." = "Wired Classic %@ をダウンロードできます。現在のバージョンは %@ です。";
+"Tell me about new versions of Wired Classic" = "Wired Classic の新しいバージョンを知らせる";
+"Once a day, this asks GitHub for the newest version. Nothing else is sent, and nothing is downloaded." = "1日に1回、最新バージョンを GitHub に問い合わせます。それ以外は何も送信せず、何もダウンロードしません。";

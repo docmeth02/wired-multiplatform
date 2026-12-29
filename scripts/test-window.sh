@@ -55,8 +55,18 @@ use 132 transfers Files 0 "mousemove 400 98 click --repeat 2 --delay 60 1" "slee
 use 133 files-preview Files 0 "mousemove 400 290 click 1" "sleep 1" "key ctrl+shift+y" "sleep 2" & second=$!
 wait $first $second $third
 find "$folder/Downloads" -type f | wc -l
+# A list with a newer version, as GitHub has it. The version of the window itself is that of packages/Info.plist.
+mkdir "$folder/releases"
+printf '[{"tag_name": "v99.0-beta1", "draft": false}, {"tag_name": "v100.0", "draft": true}, {"tag_name": "latest", "draft": false}]' > "$folder/releases/list"
+cp "$source/../packages/Info.plist" "$(dirname "$window")/"
+python3 -u -m http.server --bind 127.0.0.1 -d "$folder/releases" 0 > "$folder/releases.port" 2> /dev/null & releases=$!
+for _ in $(seq 50); do [ -s "$folder/releases.port" ] && break; sleep 0.1; done
+export WIRED_RELEASES="http://127.0.0.1:$(grep -o 'port [0-9]*' "$folder/releases.port" | cut -d' ' -f2)/list"
+use 136 update Start 0 "sleep 1" & second=$!
+use 137 settings-connections Start 0 "sleep 1" "key Escape" "mousemove 98 610 click 1" "sleep 1" "mousemove 98 154 click 1" & third=$!
 use 135 chat-found Chat 60 "key ctrl+f" "type --delay 40 'line 4'" "sleep 1" "key Return" "key Return" "sleep 1" & first=$!
-wait $first
+wait $first $second $third
+kill $releases; rm "$(dirname "$window")/Info.plist"; unset WIRED_RELEASES
 use 95 chat-typed Chat 0 "mousemove 520 612 click 1" "type --delay 40 'Hallo aus Linux <b>fett</b> & <span foreground=\"red\">rot</span>'" "key Return" & first=$!
 use 96 disconnect Chat 0 "mousemove 205 127 click 1" & second=$!
 use 97 collapsed Files 0 "mousemove 40 127 click 1" & third=$!
