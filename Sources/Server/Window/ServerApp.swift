@@ -1,5 +1,9 @@
 import SwiftUI
+#if os(Windows)
+import TepWinUI
+#else
 import TepGTK
+#endif
 
 /// See Views/ServerScene.swift of the Mac app.
 struct ServerApp: App {
@@ -134,8 +138,13 @@ final class ServerDelegate: NSApplicationDelegate, TepApplicationDelegateInitial
 
 extension NSApplication {
 	var applicationIconImage: NSImage {
-		Bundle.module.url(forResource: "com.zanka.WiredClassicServer", withExtension: "png").flatMap(NSImage.init(contentsOf:))
-			?? NSImage(size: .zero, flipped: false) { _ in false }
+		#if os(Windows)
+		let picture: URL? = StoredFile.programFolder.appending(path: "com.zanka.WiredClassicServer.png")
+		#else
+		let picture = Bundle.module.url(forResource: "com.zanka.WiredClassicServer", withExtension: "png")
+		#endif
+
+		return picture.flatMap(NSImage.init(contentsOf:)) ?? NSImage(size: .zero, flipped: false) { _ in false }
 	}
 }
 
@@ -146,6 +155,17 @@ extension Image {
 	}
 }
 
+#if os(Windows)
+/// Called by TepWinUI.Launcher.exe, which has the window.
+@_cdecl("wired_server_window_create_session")
+public func createServerWindowSession() -> UInt64 {
+	TepUIThread.withUIThread {
+		writeErrors(toFileIn: "wired-server-window")
+
+		return TepWinUISessionRegistry.shared.createAppSession(ServerApp())
+	} ?? 0
+}
+#else
 @main @MainActor
 struct WiredServerWindow {
 	static func main() {
@@ -154,3 +174,4 @@ struct WiredServerWindow {
 		_ = host.run(app: ServerApp())
 	}
 }
+#endif

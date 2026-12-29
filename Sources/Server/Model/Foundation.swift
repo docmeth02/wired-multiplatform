@@ -52,11 +52,15 @@ final class WIDateFormatter {
 }
 
 extension NSString {
-	/// Foundation has it only for Apple's systems.
+	/// Foundation has it only for Apple's systems. On Windows it is the path as its programs show it.
 	var abbreviatingWithTildeInPath: String {
+		#if os(Windows)
+		return replacingOccurrences(of: "/", with: "\\")
+		#else
 		let path = self as String, home = FileManager.default.homeDirectoryForCurrentUser.path
 
 		return path == home || path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
+		#endif
 	}
 
 	static func humanReadableStringForSize(inBytes bytes: UInt64) -> String {

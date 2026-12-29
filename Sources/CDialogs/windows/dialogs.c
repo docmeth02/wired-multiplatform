@@ -1,9 +1,7 @@
-/* The dialogs of Windows, see shim.h. */
+/* The dialogs of Windows. All text is UTF-8. */
 
-#ifndef WIRED_DIALOGS_WINDOWS_H
-#define WIRED_DIALOGS_WINDOWS_H
+#include "CDialogs.h"
 
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,7 +20,7 @@ static const GUID wired_dialog_save_class = { 0xC0B4E2F3, 0xBA21, 0x4773, { 0x8D
 static const GUID wired_dialog_interface = { 0x42F85136, 0xDB7E, 0x439C, { 0x85, 0xF1, 0xE4, 0x07, 0x5D, 0x13, 0x5F, 0xC8 } };
 static const GUID wired_dialog_item_interface = { 0x43826D1E, 0xE718, 0x42EE, { 0xBC, 0x55, 0xA1, 0xE2, 0x61, 0xC3, 0x7B, 0xFE } };
 
-static inline wchar_t *wired_dialog_wide(const char *text) {
+static wchar_t *wired_dialog_wide(const char *text) {
 	int		length = MultiByteToWideChar(CP_UTF8, 0, text ? text : "", -1, NULL, 0);
 	wchar_t	*wide = (wchar_t *) calloc((size_t) length + 1, sizeof(wchar_t));
 
@@ -32,7 +30,7 @@ static inline wchar_t *wired_dialog_wide(const char *text) {
 	return wide;
 }
 
-static inline char *wired_dialog_narrow(const wchar_t *wide) {
+static char *wired_dialog_narrow(const wchar_t *wide) {
 	int		length = WideCharToMultiByte(CP_UTF8, 0, wide, -1, NULL, 0, NULL, NULL);
 	char	*text = (char *) calloc((size_t) length + 1, 1);
 
@@ -42,7 +40,7 @@ static inline char *wired_dialog_narrow(const wchar_t *wide) {
 	return text;
 }
 
-static inline BOOL CALLBACK wired_dialog_find_window(HWND window, LPARAM result) {
+static BOOL CALLBACK wired_dialog_find_window(HWND window, LPARAM result) {
 	if(!IsWindowVisible(window) || GetWindow(window, GW_OWNER) || GetWindowTextLengthW(window) == 0)
 		return TRUE;
 
@@ -52,7 +50,7 @@ static inline BOOL CALLBACK wired_dialog_find_window(HWND window, LPARAM result)
 }
 
 /* That of the application, also while another one is in front. */
-static inline HWND wired_dialog_window(void) {
+static HWND wired_dialog_window(void) {
 	HWND	window = NULL;
 
 	EnumThreadWindows(GetCurrentThreadId(), wired_dialog_find_window, (LPARAM) &window);
@@ -61,7 +59,7 @@ static inline HWND wired_dialog_window(void) {
 }
 
 /* The program doesn't ask for the controls of this century in its manifest, but shell32.dll has one that does. */
-static inline HANDLE wired_dialog_controls(void) {
+static HANDLE wired_dialog_controls(void) {
 	static HANDLE	context;
 	ACTCTXW			request;
 	wchar_t			folder[MAX_PATH];
@@ -84,7 +82,7 @@ typedef HRESULT (WINAPI *wired_dialog_task_function)(const TASKDIALOGCONFIG *, i
 
 /* Whether the user chooses the action. Without an alternative it only tells something. The Escape key is the alternative or the
    only button, or nothing if both answers change something. */
-static inline bool wired_dialog_ask(const char *title, const char *text, const char *action, const char *alternative, bool is_dangerous,
+bool wired_dialog_ask(const char *title, const char *text, const char *action, const char *alternative, bool is_dangerous,
 	bool needs_answer) {
 	TASKDIALOGCONFIG			config;
 	TASKDIALOG_BUTTON			buttons[2];
@@ -160,7 +158,7 @@ typedef struct {
 #define WIRED_DIALOG_FIELD		200
 
 /* In the units of the dialog, which follow its font. */
-static inline HWND wired_dialog_add(HWND dialog, const wchar_t *kind, const wchar_t *text, DWORD style, int id, int x, int y, int width, int height,
+static HWND wired_dialog_add(HWND dialog, const wchar_t *kind, const wchar_t *text, DWORD style, int id, int x, int y, int width, int height,
 	HFONT font) {
 	RECT	frame = { x, y, x + width, y + height };
 	HWND	control;
@@ -174,7 +172,7 @@ static inline HWND wired_dialog_add(HWND dialog, const wchar_t *kind, const wcha
 }
 
 /* The height of a text in those units. */
-static inline int wired_dialog_height(HWND dialog, const wchar_t *text, HFONT font) {
+static int wired_dialog_height(HWND dialog, const wchar_t *text, HFONT font) {
 	RECT	unit = { 0, 0, WIRED_DIALOG_WIDTH - 2 * WIRED_DIALOG_MARGIN, 100 }, frame;
 	HDC		context = GetDC(dialog);
 	HGDIOBJ	old = SelectObject(context, font);
@@ -188,7 +186,7 @@ static inline int wired_dialog_height(HWND dialog, const wchar_t *text, HFONT fo
 	return ((frame.bottom - frame.top) * 100 + unit.bottom - 1) / unit.bottom + 1;
 }
 
-static inline INT_PTR CALLBACK wired_dialog_handle(HWND dialog, UINT message, WPARAM first, LPARAM second) {
+static INT_PTR CALLBACK wired_dialog_handle(HWND dialog, UINT message, WPARAM first, LPARAM second) {
 	wired_dialog_passwords	*passwords = (wired_dialog_passwords *) GetWindowLongPtrW(dialog, DWLP_USER);
 
 	if(message == WM_INITDIALOG) {
@@ -275,7 +273,7 @@ static inline INT_PTR CALLBACK wired_dialog_handle(HWND dialog, UINT message, WP
 }
 
 /* Whether the user chooses the action. The passwords have to be freed then. */
-static inline bool wired_dialog_ask_passwords(const char *title, const char *text, const char *label, const char *repeat_label, const char *action,
+bool wired_dialog_ask_passwords(const char *title, const char *text, const char *label, const char *repeat_label, const char *action,
 	const char *alternative, char **password, char **repeated) {
 	/* everything in it is added later, when the size of the texts is known */
 	static const struct {
@@ -308,7 +306,7 @@ static inline bool wired_dialog_ask_passwords(const char *title, const char *tex
 }
 
 /* The path that the user chooses, to be freed, or NULL. It begins in the folder, if there is one. */
-static inline char *wired_dialog_choose_path(wired_dialog_kind kind, const char *folder, const char *name) {
+char *wired_dialog_choose_path(wired_dialog_kind kind, const char *folder, const char *name) {
 	static const COMDLG_FILTERSPEC	pictures = { L"*.png; *.jpg; *.gif; *.tif; *.bmp", L"*.png;*.jpg;*.jpeg;*.gif;*.tif;*.tiff;*.bmp" };
 	IFileDialog						*dialog = NULL;
 	IShellItem						*item = NULL;
@@ -365,5 +363,3 @@ end:
 
 	return result;
 }
-
-#endif

@@ -5,7 +5,7 @@ import PackageDescription
 
 // The sources of the Mac client come from the submodule in wired/ and are not changed here.
 // WIRED_BUILD is a build folder of CMake with libwired in it. With TEPUI, the folder of a checkout of TepUI, the window is
-// built instead of the core and its probe: there, core and views are one module, as on the Mac.
+// built instead of the core: there, core and views are one module, as on the Mac.
 let environment = ProcessInfo.processInfo.environment
 let build = environment["WIRED_BUILD"] ?? "build"
 let tepUI = environment["TEPUI"]
@@ -33,6 +33,10 @@ func others(in folder: String, than used: [String]) -> [String] {
 	let names = (try? FileManager.default.contentsOfDirectory(atPath: Context.packageDirectory + "/" + folder)) ?? []
 
 	return names.filter { !used.contains($0) }.map { folder + "/" + $0 }.sorted()
+}
+
+func exists(_ path: String) -> Bool {
+	FileManager.default.fileExists(atPath: Context.packageDirectory + "/" + path)
 }
 
 let unused = others(in: "wired", than: ["WiredMac"])
@@ -78,14 +82,14 @@ var targets: [Target] = [
 	.systemLibrary(name: "CWired", path: "Sources/CWired"),
 ] + services
 
+#if os(Windows)
+let backend = "TepWinUI"
+#else
+let backend = "TepGTK"
+#endif
+
 if let tepUI {
 	dependencies.append(.package(name: "TepUI", path: tepUI))
-
-	#if os(Windows)
-	let backend = "TepWinUI"
-	#else
-	let backend = "TepGTK"
-	#endif
 
 	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords", "CPictures", "CFileManager"]
 		+ ["TepUI", backend, "SwiftUI", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers", "UserNotifications"].map { .product(name: $0, package: "TepUI") }
@@ -112,8 +116,12 @@ if let tepUI {
 		.target(name: "UniformTypeIdentifiers", path: "Sources/Modules/UniformTypeIdentifiers"),
 		.target(name: "WiredCore", dependencies: ["os", "AppKit", "CoreGraphics", "UniformTypeIdentifiers", "CryptoKit", "CWired", "CPasswords", "CPictures", "CFileManager"],
 			path: ".", exclude: macOnly + unused + systemOnly + ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"], sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation),
-		.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers, linkerSettings: libraries),
 	]
+
+	// The tests are not part of the repository.
+	if exists("Sources/WiredProbe") {
+		targets.append(.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers, linkerSettings: libraries))
+	}
 }
 
 if isServer {
@@ -123,7 +131,7 @@ if isServer {
 	#if os(Windows)
 	let folder = "Sources/Server/Windows"
 	let linked: [LinkerSetting] = [.unsafeFlags(["-L\(build)/libwired"])]
-		+ ["wired", "advapi32", "iphlpapi", "ole32", "shell32", "windowscodecs", "ws2_32"].map { .linkedLibrary($0) }
+		+ ["wired", "advapi32", "gdi32", "iphlpapi", "ole32", "shell32", "user32", "windowscodecs", "ws2_32"].map { .linkedLibrary($0) }
 	#else
 	let folder = "Sources/Server/Linux"
 	let linked: [LinkerSetting] = []
@@ -143,32 +151,45 @@ if isServer {
 			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link"])
 				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts", "Sources/Server/Texts"],
 			sources: models + portable + ["Sources/Server/Core.swift", "Sources/Server/Model", folder], swiftSettings: observation, linkerSettings: linked),
-		.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel"], path: "tests/WiredServerTests"),
 	]
 
-	#if !os(Windows)
+	if exists("tests/WiredServerTests") {
+		targets.append(.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel"], path: "tests/WiredServerTests"))
+	}
+
 	if tepUI != nil {
 		let pages = ["AccountsView", "AdvancedPage", "GeneralPage", "MainView", "OverviewView"].map { "wired/WiredServer/Views/\($0).swift" }
 			+ ["AccountParts", "LabeledField", "SettingsControls"].map { "wired/WiredMac/Views/\($0).swift" }
 		let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "WiredServerModel", "WiredFoundation", "CServer", "CPictures", "CDialogs",
 			.product(name: "CryptoExtras", package: "swift-crypto")]
-			+ ["TepUI", "TepGTK", "SwiftUI", "Charts", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
+			+ ["TepUI", backend, "SwiftUI", "Charts", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
+		let left = others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link", "Views"])
+			+ others(in: "wired/WiredServer", than: ["Model", "Views", "Localizable.xcstrings"]) + ["Sources/Texts", "Sources/Portable/Localization.swift"]
+		let sources = models + portable.filter { !$0.hasSuffix("Localization.swift") } + pages
+			+ ["Sources/Window/AvatarView.swift", "Sources/Server/Model", "Sources/Server/Window", folder]
+		let settings = observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])]
 
 		// Core and views are one module here too, in place of those for the tests.
 		targets.removeAll { ["WiredServerKit", "WiredServerTests", "os"].contains($0.name) }
+
+		#if os(Windows)
+		products.append(.library(name: "WiredServerWindow", type: .dynamic, targets: ["WiredServerWindow"]))
+		targets += [
+			.target(name: "CDialogs", path: "Sources/CDialogs/windows"),
+			.target(name: "WiredServerWindow", dependencies: modules, path: ".",
+				exclude: left + ["wired/WiredServer/Localizable.xcstrings", "Sources/Server/Texts"],
+				sources: sources + ["Sources/Windows/ErrorLog.swift"], swiftSettings: settings, linkerSettings: linked),
+		]
+		#else
 		targets += [
 			.systemLibrary(name: "CDialogs", path: "Sources/CDialogs", pkgConfig: "libadwaita-1", providers: [.apt(["libadwaita-1-dev"])]),
-			.executableTarget(name: "WiredServerWindow", dependencies: modules, path: ".",
-				exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link", "Views"])
-					+ others(in: "wired/WiredServer", than: ["Model", "Views", "Localizable.xcstrings"]) + ["Sources/Texts", "Sources/Portable/Localization.swift"],
-				sources: models + portable.filter { !$0.hasSuffix("Localization.swift") } + pages
-					+ ["Sources/Window/AvatarView.swift", "Sources/Server/Model", "Sources/Server/Window", folder],
+			.executableTarget(name: "WiredServerWindow", dependencies: modules, path: ".", exclude: left, sources: sources,
 				resources: [.copy("wired/WiredServer/Localizable.xcstrings"), .copy("packages/com.zanka.WiredClassicServer.png")]
 					+ ["de", "en", "fr", "it", "ja"].map { .copy("Sources/Server/Texts/\($0).lproj") },
-				swiftSettings: observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])]),
+				swiftSettings: settings),
 		]
+		#endif
 	}
-	#endif
 }
 
 let package = Package(name: "WiredMultiplatform", defaultLocalization: isServer ? "en" : nil, products: products, dependencies: dependencies, targets: targets)
