@@ -8,6 +8,6 @@ Once a day it asks GitHub whether there is a newer version. This can be turned o
 
 ![The chat on Windows](docs/images/windows-chat.png)
 
-The state, the plan and how to build are in [CLAUDE.md](CLAUDE.md), the first findings in [docs/RESEARCH.md](docs/RESEARCH.md).
+The state, the plan and how to build are in [CLAUDE.md](CLAUDE.md).
 
 Clone it with `git clone --recurse-submodules`.

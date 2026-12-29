@@ -2,4 +2,3 @@
 .build/
 /build/
 /local/
-tests/WiredServerTests/Shared/
