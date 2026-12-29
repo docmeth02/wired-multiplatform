@@ -11,7 +11,7 @@ Wired Classic Server runs a server on the PC that you already have, on Windows a
 1. Open Wired Classic Server. It asks for a password for the account `admin`. The server doesn't start without one.
 2. Press "Start".
 3. Put something into the shared files: "Show Data Folder" on the page "System" opens the folder, they are in `files`.
-4. Connect with Wired Classic. In the same network the server appears by itself.
+4. Connect with Wired Classic. In the same network a server on Windows appears by itself; for one on Linux, enter its address.
 
 **The server keeps running when you close the window.** On Windows an icon beside the clock shows that; with it you can open the app and stop the server. On Linux, open the app again to stop it.
 

@@ -13,7 +13,7 @@ You need Windows 11 on Intel or AMD. There is no installer: client and server ar
 
 **Windows will warn you** that it doesn't know the publisher, because the preview is not signed yet. Choose "More info" and then "Run anyway". The first start takes about half a minute, later ones a few seconds.
 
-To update, quit the program and replace its folder. Your settings are somewhere else and stay. The client tells you once when there is a newer version; you can turn that off in the settings under Connections.
+To update, quit the program and replace its folder. The server goes on without its window, so stop it first. Your settings are somewhere else and stay. The client tells you once when there is a newer version; you can turn that off in the settings under Connections.
 
 ## Where things are
 
