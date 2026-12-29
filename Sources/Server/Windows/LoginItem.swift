@@ -7,7 +7,7 @@ enum LoginItem {
 	static let name = "Wired Classic Server"
 	static let key = #"Software\Microsoft\Windows\CurrentVersion\Run"#
 
-	/// Windows ignores longer commands without a word.
+	/// Of a command, as Windows documents it.
 	static let limit = 260
 
 	/// What the helper starts the server with, as that would be too long for the command.
@@ -20,7 +20,11 @@ enum LoginItem {
 		"\"" + argument.replacing(/(\\*)"/) { "\($0.1)\($0.1)\\\"" }.replacing(/\\+$/) { "\($0.0)\($0.0)" } + "\""
 	}
 
-	private static var command: String { [ServerProcess.agent.path, WCDataPath()].map(quoted).joined(separator: " ") }
+	/// Windows ignores a program whose path has slashes instead of backslashes, without a word.
+	private static var command: String {
+		[ServerProcess.agent.path, WCDataPath()].map { quoted($0.replacing("/", with: "\\")) }.joined(separator: " ")
+	}
+
 	private static var arguments: [String] { [ServerProcess.executable.path] + WCSettings.shared().launchArguments() }
 	private static var argumentsFile: Data { Data(arguments.map { $0 + "\n" }.joined().utf8) }
 

@@ -1,6 +1,6 @@
 /* Runs the server for the application, which can be closed meanwhile: wired-server-agent <data folder> <path of wired> [argument]...
-   When the user signs in, only with the data folder: the rest is in the file "autostart" there, as Windows then ignores longer
-   commands.
+   When the user signs in, only with the data folder: the rest is in the file "autostart" there, as such a command should not have
+   more than 260 characters.
 
    The counterpart of linux.c with the same letters and answers, but over a named pipe. It shows the server beside the clock too. A
    program without a console can't return to the one that started it: it has started once it closes its standard error, and has
@@ -448,6 +448,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, wchar_t *command_lin
 		return 1;
 	}
 
+	/* at the end of the session before the server, which Windows would simply end otherwise */
+	SetProcessShutdownParameters(0x3FF, 0);
 	SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	taskbar_message = RegisterWindowMessageW(L"TaskbarCreated");
 	RegisterClassW(&class);
