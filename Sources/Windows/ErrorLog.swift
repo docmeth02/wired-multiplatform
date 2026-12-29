@@ -11,13 +11,19 @@ func writeErrors(toFileIn folder: String) {
 
 	try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
 
-	var stream: UnsafeMutablePointer<FILE>?
-
-	let result = file.path.withCString(encodedAs: UTF16.self) { path in
-		"w".withCString(encodedAs: UTF16.self) { _wfreopen_s(&stream, path, $0, __acrt_iob_func(2)) }
+	// The server that this application starts must not keep the file, and another window may have it open.
+	let isOpen = file.path.withCString(encodedAs: UTF16.self) { path in
+		"wN".withCString(encodedAs: UTF16.self) { _wfreopen(path, $0, __acrt_iob_func(2)) != nil }
 	}
 
-	guard result == 0 else { return }
+	// Without a valid stream, whoever writes to it ends the application.
+	if !isOpen {
+		let isIgnored = "NUL".withCString(encodedAs: UTF16.self) { path in
+			"wN".withCString(encodedAs: UTF16.self) { _wfreopen(path, $0, __acrt_iob_func(2)) != nil }
+		}
+
+		guard isIgnored else { return }
+	}
 
 	setvbuf(__acrt_iob_func(2), nil, _IONBF, 0)
 	SetStdHandle(STD_ERROR_HANDLE, HANDLE(bitPattern: _get_osfhandle(_fileno(__acrt_iob_func(2)))))
