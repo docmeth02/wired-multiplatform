@@ -132,16 +132,16 @@ final class PortTests: ServerAppTestCase {
 			XCTAssertThrowsError(try folders.add(path, in: files), path)
 		}
 
-		try folders.remove(folders.links[0], in: files)
+		try folders.remove(folders.links[0])
 		XCTAssertEqual(folders.links.map(\.name), ["Music 2"])
-		XCTAssertThrowsError(try folders.remove(SharedFolders.Link(name: "Uploads", target: ""), in: files), "no link")
+		XCTAssertThrowsError(try folders.remove(SharedFolders.Link(name: "Uploads", target: "")), "no link")
 		XCTAssertTrue(FileManager.default.fileExists(atPath: files + "/Uploads"))
 		XCTAssertTrue(FileManager.default.fileExists(atPath: music + "/Album"), "the folder itself stays")
 
 		// One that is gone can be removed too.
 		try FileManager.default.removeItem(atPath: music)
 		folders.read(in: files)
-		try folders.remove(try XCTUnwrap(folders.links.first), in: files)
+		try folders.remove(try XCTUnwrap(folders.links.first))
 		XCTAssertEqual(folders.links, [])
 	}
 

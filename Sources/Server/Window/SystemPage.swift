@@ -38,9 +38,7 @@ struct SystemPage: View {
 						HStack {
 							Text(verbatim: (link.target as NSString).abbreviatingWithTildeInPath)
 							Button("Remove Folder", systemImage: "minus.circle") {
-								if let path = config.filesPath {
-									model.attempt { try folders.remove(link, in: path) }
-								}
+								model.attempt { try folders.remove(link) }
 							}
 							.labelStyle(.iconOnly)
 							.buttonStyle(.borderless)
@@ -74,7 +72,7 @@ struct SystemPage: View {
 		}
 		.formStyle(.grouped)
 		.disabled(!config.isRead)
-		.onAppear { folders.read(in: config.filesPath) }
+		.onChange(of: config.filesPath, initial: true) { folders.read(in: config.filesPath) }
 	}
 
 	private func addFolder() {

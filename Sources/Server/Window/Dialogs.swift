@@ -20,7 +20,7 @@ final class AlertPrompter: Prompter {
 	func confirms(_ question: Question) -> Bool {
 		let texts = Texts(of: question)
 
-		return Self.asking { wired_dialog_ask(texts.title, texts.text, texts.action, texts.alternative, texts.isDangerous) }
+		return Self.asking { wired_dialog_ask(texts.title, texts.text, texts.action, texts.alternative, texts.isDangerous, texts.needsAnswer) }
 	}
 
 	func refuse(name: String) {
@@ -34,7 +34,7 @@ final class AlertPrompter: Prompter {
 	}
 
 	private func tell(_ title: String, _ text: String) {
-		_ = Self.asking { wired_dialog_ask(title, text, String(localized: "OK"), nil, false) }
+		_ = Self.asking { wired_dialog_ask(title, text, String(localized: "OK"), nil, false, false) }
 	}
 
 	/// Asks twice, until both are the same.
@@ -78,6 +78,8 @@ private struct Texts {
 	let action: String
 	let alternative: String
 	var isDangerous = false
+	/// Both answers change something, so there is none for the Escape key.
+	var needsAnswer = false
 
 	init(of question: Question) {
 		switch question {
@@ -86,6 +88,7 @@ private struct Texts {
 			text = String(localized: "The settings, accounts, news and files in \(path) are copied. The original is not changed.")
 			action = String(localized: "Import")
 			alternative = String(localized: "Start New")
+			needsAnswer = true
 		case .restartAfterUpdate:
 			title = String(localized: "Do you want to restart the server?")
 			text = String(localized: "It still runs from the previous version of the application. A restart disconnects all users.")
@@ -107,6 +110,7 @@ private struct Texts {
 			text = String(localized: "Your changes can be added to the current file. Where both changed the same setting, yours is used.")
 			action = String(localized: "Add My Changes")
 			alternative = String(localized: "Discard My Changes")
+			needsAnswer = true
 		case .replaceCertificate:
 			title = String(localized: "Do you want to replace the certificate?")
 			text = String(localized: "The server creates a new one with another fingerprint when it starts. Users who know the old one will be warned. A running server is restarted.")

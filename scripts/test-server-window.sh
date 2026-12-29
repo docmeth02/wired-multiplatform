@@ -30,13 +30,14 @@ click() { xdotool mousemove "$1" "$2"; sleep 0.2; xdotool click 1; }
 start_app() { "$window/WiredServerWindow" >> "$images/app.log" 2>&1 & app=$!; processes+=($app); sleep 7; }
 
 Xvfb :170 -screen 0 940x740x24 > /dev/null 2>&1 & processes+=($!)
-sleep 1; eval "$(dbus-launch --sh-syntax)"; processes+=("$DBUS_SESSION_BUS_PID"); : > "$images/app.log"
+sleep 1; kill -0 "${processes[0]}" 2>/dev/null || { echo "the screen :170 is in use"; exit 1; }
+eval "$(dbus-launch --sh-syntax)"; processes+=("$DBUS_SESSION_BUS_PID"); : > "$images/app.log"
 
 start_app
 import -window root "$images/password.png"
 # The button that shows the password is between the two fields.
 xdotool type --delay 30 secret; xdotool key Tab; sleep 0.2; xdotool key Tab; sleep 0.3; xdotool type --delay 30 secret; xdotool key Return; sleep 2
-check "the server waits for the button" "! serves"
+check "the server waits for the button" "kill -0 $app && ! serves"
 ln -s "$folder/Music" "$data/files/Music"
 click 365 158; check "the button starts the server" "until_it serves"
 sleep 2; import -window root "$images/running.png"
@@ -45,6 +46,7 @@ import client
 with client.ControlConnection(2000) as connection:
     connection.login(\"admin\", \"secret\")
     print(*connection.list(\"/Music\")[0], connection.download(\"/Music/song.txt\"))')\" = \"/Music/song.txt b'song\\n'\" ]"
+check "the window is still open" "kill -0 $app"
 click 912 27; check "the window closes" "until_it '! kill -0 $app 2>/dev/null'"
 check "the server goes on" "serves"
 start_app; click 365 158; check "the button of the next window stops it" "until_it '! serves'"
@@ -52,7 +54,7 @@ kill "$app"; sleep 1
 
 for page in overview accounts general advanced system log; do
 	WIRED_PAGE=$page start_app
-	import -window root "$images/$page.png"; kill "$app"; sleep 0.5
+	import -window root "$images/$page.png"; check "the page $page" "kill -0 $app"; kill "$app"; sleep 0.5
 done
 
 exit $status

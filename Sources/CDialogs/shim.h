@@ -32,17 +32,17 @@ static inline void wired_dialog_answered(GObject *dialog, GAsyncResult *answer, 
 	result->is_answered = true;
 }
 
-/* What is waited for has ended when something is asked, but the views only notice after the answer. */
+/* What is waited for has ended when something is asked, but the views only notice after the answer. Another question stays open. */
 static inline void wired_dialog_close_others(GtkWindow *window) {
 	AdwDialog *dialog = ADW_IS_APPLICATION_WINDOW(window) ? adw_application_window_get_visible_dialog(ADW_APPLICATION_WINDOW(window)) :
 		ADW_IS_WINDOW(window) ? adw_window_get_visible_dialog(ADW_WINDOW(window)) : NULL;
 
-	if(dialog)
+	if(dialog && !ADW_IS_ALERT_DIALOG(dialog))
 		adw_dialog_force_close(dialog);
 }
 
-/* The action is on the right. Closing the dialog is the alternative, or the only button. */
-static inline bool wired_dialog_run(AdwAlertDialog *dialog, const char *action, const char *alternative, bool is_dangerous) {
+/* The action is on the right. The Escape key is the alternative or the only button, or nothing if both answers change something. */
+static inline bool wired_dialog_run(AdwAlertDialog *dialog, const char *action, const char *alternative, bool is_dangerous, bool needs_answer) {
 	wired_dialog_result	result = { false, NULL };
 	char				*answer;
 	bool				is_action;
@@ -52,6 +52,7 @@ static inline bool wired_dialog_run(AdwAlertDialog *dialog, const char *action, 
 
 	adw_alert_dialog_add_response(dialog, "action", action);
 	adw_alert_dialog_set_close_response(dialog, alternative ? "alternative" : "action");
+	adw_dialog_set_can_close(ADW_DIALOG(dialog), !needs_answer);
 	adw_alert_dialog_set_default_response(dialog, is_dangerous ? "alternative" : "action");
 
 	if(alternative)
@@ -67,8 +68,9 @@ static inline bool wired_dialog_run(AdwAlertDialog *dialog, const char *action, 
 }
 
 /* Whether the user chooses the action. Without an alternative it only tells something. */
-static inline bool wired_dialog_ask(const char *title, const char *text, const char *action, const char *alternative, bool is_dangerous) {
-	return wired_dialog_run(ADW_ALERT_DIALOG(adw_alert_dialog_new(title, text)), action, alternative, is_dangerous);
+static inline bool wired_dialog_ask(const char *title, const char *text, const char *action, const char *alternative, bool is_dangerous,
+	bool needs_answer) {
+	return wired_dialog_run(ADW_ALERT_DIALOG(adw_alert_dialog_new(title, text)), action, alternative, is_dangerous, needs_answer);
 }
 
 /* Whether the user chooses the action. The passwords have to be freed then. */
@@ -91,7 +93,7 @@ static inline bool wired_dialog_ask_passwords(const char *title, const char *tex
 	adw_alert_dialog_set_extra_child(dialog, list);
 	adw_dialog_set_focus(ADW_DIALOG(dialog), first);
 
-	is_action = wired_dialog_run(dialog, action, alternative, false);
+	is_action = wired_dialog_run(dialog, action, alternative, false, false);
 
 	if(is_action) {
 		*password = g_strdup(gtk_editable_get_text(GTK_EDITABLE(first)));

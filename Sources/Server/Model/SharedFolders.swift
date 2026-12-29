@@ -12,8 +12,12 @@ final class SharedFolders {
 	}
 
 	private(set) var links: [Link] = []
+	/// Where they are.
+	private var folder: String?
 
 	func read(in folder: String?) {
+		self.folder = folder
+
 		guard let folder else { return links = [] }
 
 		let names = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
@@ -32,7 +36,9 @@ final class SharedFolders {
 			throw serverError(String(localized: "“\(target)” cannot be added"), String(localized: "There is no such folder."))
 		}
 
-		guard !(target + "/").hasPrefix(folder + "/"), !(folder + "/").hasPrefix(target == "/" ? "/" : target + "/") else {
+		func isInside(_ path: String, _ other: String) -> Bool { other == "/" || (path + "/").hasPrefix(other + "/") }
+
+		guard !isInside(target, folder), !isInside(folder, target) else {
 			throw serverError(String(localized: "“\(target)” cannot be added"), String(localized: "It is in the files folder already, or the files folder is in it."))
 		}
 
@@ -49,7 +55,9 @@ final class SharedFolders {
 	}
 
 	/// The folder itself stays as it is.
-	func remove(_ link: Link, in folder: String) throws {
+	func remove(_ link: Link) throws {
+		guard let folder else { return }
+
 		try StoredFile.removeLink(at: folder + "/" + link.name)
 		read(in: folder)
 	}
