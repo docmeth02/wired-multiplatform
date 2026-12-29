@@ -11,21 +11,18 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 | | |
 |---|---|
 | Client | does what the Mac app 2.0 does, on both systems, except for the points under "Open". Packages: a ZIP of 140 MB for Windows, a Flatpak of 23 MB for Linux |
-| Server on Windows | `wired` runs there since pull request 6 of the `wired` repository and passes its tests |
-| App for the server | complete on Linux when started from the build folder. On Windows the model and the dialogs are done; the window opens, but was not used in full yet. No packages yet |
-| `wired`, branch `libwired-windows` | v2.0-beta3 with the port and the pull requests 1 to 6. v2.0-rc1 is not merged yet |
+| Server on Windows | `wired` runs there since pull request 6 of the `wired` repository, with line endings of Windows and letters like ü in its folder since pull request 7 |
+| App for the server | complete on both systems, also from its packages: a ZIP of 129 MB for Windows, a Flatpak of 23 MB for Linux |
+| `wired`, branch `libwired-windows` | v2.0-beta3 with the port and the pull requests 1 to 7. The submodule points to its merge with v2.0-rc1, the branch `windows-rc1` of pull request 8 |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 8 are accepted by its author; the rest follows in small ones |
 
-**Next:** a folder with letters outside of the system's encoding stops the server on Windows, because it reads its options in that encoding. The fix is a pull request against `libwired-windows`, together with one for line endings of Windows. Then the window there.
+**Next:** the final review, then the packages once more from empty build folders, tried on systems without anything of ours.
 
 ## Plan
 
 1. **Preview 1**, client and server together, on the sources of 2.0 RC 1:
-   1. The window of the server app on Windows.
-   2. v2.0-rc1 in `libwired-windows` as a pull request, then the submodule moves and both apps are adapted.
-   3. Packages for the server: a ZIP for Windows and a Flatpak that may use the home folder and attached drives.
-   4. All tests on both systems, the final review, a round with testers.
-   5. The release, see below.
+   1. The final review and a round with testers. All tests pass with v2.0-rc1.
+   2. The release, see below.
 2. **Preview 2:** Wired 1.2 (rfc4), once the sources of the 2.1 beta are there: boards, stored history, pictures and formatting. The server will need SQLite on Windows. Accounts and other administration in the client follow.
 
 ### Release
@@ -73,7 +70,7 @@ The client finds newer versions through the releases of this repository.
 - On Linux a few pixels of a text that has moved can stay behind.
 - `Sources/Windows/ReservedPaths.swift` is a copy with one other line, for paths that begin with a drive.
 - Server on Windows: a folder can't be renamed while a file in it is open, and network folders (`\\server\share`) can't be shared. Not tried: a user without administrator rights, the question of the firewall, folders with very many files.
-- Server app: the texts of the access rights wrap in the middle of words. Not tried: quitting with unsaved changes, keeping the computer awake and starting at login on a real desktop.
+- Server app: in a narrow window, the texts of the access rights wrap in the middle of words. Not tried: quitting with unsaved changes, keeping the computer awake and starting at login on a real desktop.
 
 ## Rules
 
@@ -109,7 +106,7 @@ cmake -G Ninja -S wired -B build -DBUILD_TESTING=OFF && ninja -C build libwired 
 export TEPUI=<folder> WIRED_BUILD=$PWD/build
 swift build --build-system native -j 1 --product WiredWindow
 WIRED_PROGRAM=server swift build --build-system native -j 1 --scratch-path .build-server --product WiredServerWindow
-JOBS=1 scripts/linux-flatpak.sh <file.flatpak>
+JOBS=1 scripts/linux-flatpak.sh <file.flatpak>    # also with WIRED_PROGRAM=server
 ```
 
 Each job more needs over 2 GB of memory; a release build needs over 6 GB in all.
@@ -123,6 +120,7 @@ scripts/windows-server-agent.sh                  # its helper
 TEPUI=C:/tepui/src SCRATCH=C:/b/ww scripts/windows-swift.sh --product WiredWindow
 TEPUI=C:/tepui/src SCRATCH=C:/b/sw WIRED_PROGRAM=server scripts/windows-swift.sh --product WiredServerWindow
 scripts/windows-zip.sh <file.zip>                # the client in a folder that needs nothing else
+WIRED_PROGRAM=server scripts/windows-zip.sh <file.zip>    # the server app
 ```
 
 `windows.sh` runs PowerShell from stdin there, `windows-bash.sh` a script in MSYS2.

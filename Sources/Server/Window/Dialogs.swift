@@ -27,6 +27,10 @@ final class AlertPrompter: Prompter {
 		tell(String(localized: "The name “\(name)” cannot be used"), String(localized: "There is already an account with this name."))
 	}
 
+	/// Neither happens here, see OtherCopies.swift.
+	func announceTakeover(from application: String) {}
+	func report(_ copy: OtherCopy) {}
+
 	func show(_ error: any Error) {
 		let error = error as NSError
 
@@ -84,7 +88,7 @@ private struct Texts {
 	init(of question: Question) {
 		switch question {
 		case .importInstallation(let path):
-			title = String(localized: "Do you want to import your existing Wired server?")
+			title = String(localized: "Do you want to import your existing Wired Classic server?")
 			text = String(localized: "The settings, accounts, news and files in \(path) are copied. The original is not changed.")
 			action = String(localized: "Import")
 			alternative = String(localized: "Start New")

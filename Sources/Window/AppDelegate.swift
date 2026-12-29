@@ -52,7 +52,7 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 			return .terminateLater
 		}
 
-		model.app.unfinishedEdits.save()
+		model.app.finishEditing()
 
 		guard model.app.isSavingPasswords else { return .terminateNow }
 
@@ -71,7 +71,7 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 
 		switch question.kind {
 		case .quit:
-			model.app.unfinishedEdits.save()
+			model.app.finishEditing()
 			savePasswords()
 		case .password:
 			reply(true)

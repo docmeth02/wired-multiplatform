@@ -18,7 +18,7 @@ let shared = ["Files", "Link", "Model", "Protocol"].map { "wired/WiredMac/\($0)"
 let macOnly = [
 	"Link/CertificateStore.swift", "Link/ServiceBrowser.swift", "Link/Socket.swift",
 	"Model/Announcer.swift", "Model/FileActions.swift", "Model/Icon.swift", "Model/LinkHandler.swift",
-	"Model/OldClient.swift", "Model/OldSettings.swift", "Model/PasswordStore.swift",
+	"Model/OldClient.swift", "Model/OldSettings.swift", "Model/OtherCopies.swift", "Model/PasswordStore.swift",
 ].map { "wired/WiredMac/\($0)" }
 
 let views = [
@@ -127,7 +127,8 @@ if let tepUI {
 if isServer {
 	// The model of the Mac app with counterparts of its classes in Objective-C, and its tests.
 	let models = ["AccountsModel", "ConfigModel", "Prompter", "ServerModel", "StatusModel"].map { "wired/WiredServer/Model/\($0).swift" }
-	let portable = ["Sources/Portable/Formats.swift", "Sources/Portable/Pictures.swift", "Sources/Portable/Localization.swift", "wired/WiredMac/Link/BlockingWork.swift"]
+	let portable = ["Sources/Portable/Formats.swift", "Sources/Portable/Pictures.swift", "Sources/Portable/Localization.swift", "wired/WiredMac/Link/BlockingWork.swift",
+		"wired/WiredMac/Model/ArrayByID.swift"]
 	#if os(Windows)
 	let folder = "Sources/Server/Windows"
 	let linked: [LinkerSetting] = [.unsafeFlags(["-L\(build)/libwired"])]
@@ -148,13 +149,14 @@ if isServer {
 		services[1],
 		.target(name: "WiredServerKit", dependencies: ["os", "AppKit", "CryptoKit", "WiredServerModel", "WiredFoundation", "CServer", "CPictures",
 			.product(name: "CryptoExtras", package: "swift-crypto")], path: ".",
-			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link"])
+			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link", "Model"])
 				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts", "Sources/Server/Texts"],
 			sources: models + portable + ["Sources/Server/Core.swift", "Sources/Server/Model", folder], swiftSettings: observation, linkerSettings: linked),
 	]
 
 	if exists("tests/WiredServerTests") {
-		targets.append(.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel"], path: "tests/WiredServerTests"))
+		targets.append(.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel", "CryptoKit",
+			.product(name: "CryptoExtras", package: "swift-crypto")], path: "tests/WiredServerTests"))
 	}
 
 	if tepUI != nil {
@@ -163,7 +165,7 @@ if isServer {
 		let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "WiredServerModel", "WiredFoundation", "CServer", "CPictures", "CDialogs",
 			.product(name: "CryptoExtras", package: "swift-crypto")]
 			+ ["TepUI", backend, "SwiftUI", "Charts", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
-		let left = others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link", "Views"])
+		let left = others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link", "Model", "Views"])
 			+ others(in: "wired/WiredServer", than: ["Model", "Views", "Localizable.xcstrings"]) + ["Sources/Texts", "Sources/Portable/Localization.swift"]
 		let sources = models + portable.filter { !$0.hasSuffix("Localization.swift") } + pages
 			+ ["Sources/Window/AvatarView.swift", "Sources/Server/Model", "Sources/Server/Window", folder]

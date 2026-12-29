@@ -36,11 +36,11 @@ typedef struct {
 } menu_texts;
 
 static const menu_texts	texts[] = {
-	{ LANG_ENGLISH, L"Wired is running on port %d", L"Wired is starting…", L"Open " APPLICATION, L"Stop Server" },
-	{ LANG_GERMAN, L"Wired läuft auf Port %d", L"Wired startet …", APPLICATION L" öffnen", L"Server stoppen" },
-	{ LANG_FRENCH, L"Wired fonctionne sur le port %d", L"Wired démarre…", L"Ouvrir " APPLICATION, L"Arrêter le serveur" },
-	{ LANG_ITALIAN, L"Wired è attivo sulla porta %d", L"Wired si sta avviando…", L"Apri " APPLICATION, L"Arresta il server" },
-	{ LANG_JAPANESE, L"Wired はポート %d で実行中です", L"Wired を起動しています…", APPLICATION L" を開く", L"サーバを停止" },
+	{ LANG_ENGLISH, L"Wired Classic is running on port %d", L"Wired Classic is starting…", L"Open " APPLICATION, L"Stop Server" },
+	{ LANG_GERMAN, L"Wired Classic läuft auf Port %d", L"Wired Classic startet …", APPLICATION L" öffnen", L"Server stoppen" },
+	{ LANG_FRENCH, L"Wired Classic fonctionne sur le port %d", L"Wired Classic démarre…", L"Ouvrir " APPLICATION, L"Arrêter le serveur" },
+	{ LANG_ITALIAN, L"Wired Classic è attivo sulla porta %d", L"Wired Classic si sta avviando…", L"Apri " APPLICATION, L"Arresta il server" },
+	{ LANG_JAPANESE, L"Wired Classic はポート %d で実行中です", L"Wired Classic を起動しています…", APPLICATION L" を開く", L"サーバを停止" },
 };
 
 static PROCESS_INFORMATION	server;

@@ -84,7 +84,7 @@ final class WCServer: Sendable {
 
 		if ServerProcess.isPortInUse(port) || ServerProcess.isPortInUse(port + 1) {
 			throw serverError(String(format: String(localized: "Port %d or %d is already in use"), port, port + 1),
-				String(localized: "Another program, perhaps another Wired server, uses it. Quit that program or choose another port in the settings."))
+				String(localized: "Another program, perhaps another Wired Classic server, uses it. Quit that program or choose another port in the settings."))
 		}
 
 		let result = output(["-t", "-D", "-d", WCDataPath(), "-f", config.path()])
@@ -146,7 +146,7 @@ final class WCServer: Sendable {
 			try ServerProcess.send(command)
 		} catch {
 			throw serverError(String(localized: "The server does not respond"),
-				ServerProcess.find() == nil ? String(localized: "Wired is not running") : error.localizedDescription)
+				ServerProcess.find() == nil ? String(localized: "Wired Classic is not running") : error.localizedDescription)
 		}
 	}
 

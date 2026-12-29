@@ -65,7 +65,7 @@ final class WindowModel {
 	}
 
 	private func connect(to start: StartConnection) async {
-		app.settings.profile = Profile(nick: "Alex", status: "Trial")
+		app.settings.profile = Profile(nick: "Alex", status: "Making tea")
 
 		if let path = ProcessInfo.processInfo.environment["WIRED_PICTURE"] {
 			app.settings.profile.image = await Icon.data(from: URL(fileURLWithPath: path))

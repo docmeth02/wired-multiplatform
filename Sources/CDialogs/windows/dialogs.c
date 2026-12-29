@@ -135,7 +135,7 @@ bool wired_dialog_ask(const char *title, const char *text, const char *action, c
 			swprintf(whole, length, L"%ls\n\n%ls", wide_title, wide_text);
 
 		button = MessageBoxW(config.hwndParent, whole ? whole : wide_title, wide_action,
-			(alternative ? MB_YESNO : MB_OK) | (is_dangerous ? MB_ICONWARNING | MB_DEFBUTTON2 : 0)) == IDNO ? WIRED_DIALOG_ALTERNATIVE : WIRED_DIALOG_ACTION;
+			(alternative ? MB_YESNO : MB_OK) | (is_dangerous ? MB_ICONWARNING | MB_DEFBUTTON2 : 0)) == IDYES ? WIRED_DIALOG_ACTION : WIRED_DIALOG_ALTERNATIVE;
 		free(whole);
 	}
 
@@ -307,7 +307,7 @@ bool wired_dialog_ask_passwords(const char *title, const char *text, const char 
 
 /* The path that the user chooses, to be freed, or NULL. It begins in the folder, if there is one. */
 char *wired_dialog_choose_path(wired_dialog_kind kind, const char *folder, const char *name) {
-	static const COMDLG_FILTERSPEC	pictures = { L"*.png; *.jpg; *.gif; *.tif; *.bmp", L"*.png;*.jpg;*.jpeg;*.gif;*.tif;*.tiff;*.bmp" };
+	static const COMDLG_FILTERSPEC	pictures = { L"*.png; *.jpg; *.jpeg; *.gif; *.tif; *.tiff; *.bmp", L"*.png;*.jpg;*.jpeg;*.gif;*.tif;*.tiff;*.bmp" };
 	IFileDialog						*dialog = NULL;
 	IShellItem						*item = NULL;
 	FILEOPENDIALOGOPTIONS			options = 0;

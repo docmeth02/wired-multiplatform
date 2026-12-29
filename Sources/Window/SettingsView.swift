@@ -66,10 +66,10 @@ struct SettingsView: View {
 	@ViewBuilder
 	private var content: some View {
 		switch page {
-		case .profile: ProfileSettings(settings: model.settings)
+		case .profile: ProfileSettings(settings: model.settings, edits: model.unfinishedEdits)
 		case .bookmarks: BookmarkSettings(model: model, settings: model.settings)
 		case .connections: ConnectionSettings(settings: model.settings, updates: updates)
-		case .chat: ChatSettings(settings: model.settings)
+		case .chat: ChatSettings(settings: model.settings, edits: model.unfinishedEdits)
 		case .files: FileSettings(settings: model.settings)
 		case .notifications: EventSettings(settings: model.settings)
 		}
@@ -78,6 +78,7 @@ struct SettingsView: View {
 
 private struct ProfileSettings: View {
 	@Bindable var settings: Settings
+	let edits: UnfinishedEdits
 
 	@State private var choosesPicture = false
 	@State private var isUnreadable = false
@@ -101,10 +102,8 @@ private struct ProfileSettings: View {
 			}
 
 			Section {
-				TextField("Nick", text: $settings.profile.nick, prompt: Text(verbatim: NSUserName()))
-					.accessibilityLabel("Nick")
-				TextField("Status", text: $settings.profile.status, prompt: Text(verbatim: ""))
-					.accessibilityLabel("Status")
+				DeferredField(title: "Nick", value: $settings.profile.nick, prompt: Text(verbatim: NSUserName()), edits: edits)
+				DeferredField(title: "Status", value: $settings.profile.status, prompt: Text(verbatim: ""), edits: edits)
 			} footer: {
 				SettingsNote("Everyone on the server sees these. A bookmark can have its own nick and status.")
 			}
