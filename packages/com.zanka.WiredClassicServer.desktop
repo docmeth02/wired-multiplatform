@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Wired Classic Server
+GenericName=Server for Chat, News and Files
+GenericName[de]=Server für Chat, Neuigkeiten und Dateien
+GenericName[fr]=Serveur de chat, nouvelles et fichiers
+GenericName[it]=Server per chat, notizie e file
+GenericName[ja]=チャット、ニュース、ファイルのサーバ
+Exec=wired-classic-server
+Icon=com.zanka.WiredClassicServer
+StartupWMClass=com.zanka.WiredClassicServer
+Categories=Network;Chat;FileTransfer;
+Terminal=false

@@ -13,7 +13,7 @@ enum StoredFile {
 		let folder = ProcessInfo.processInfo.environment["LOCALAPPDATA"].map { URL(filePath: $0) }
 			?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "AppData/Local")
 
-		return folder.appending(path: "Wired Classic Server")
+		return URL(filePath: long(folder.path)).appending(path: "Wired Classic Server")
 	}()
 
 	/// Where the server, its helper and the default files are.
@@ -36,6 +36,24 @@ enum StoredFile {
 		let path = path.replacing("\\", with: "/")
 
 		return path == "~" || path.hasPrefix("~/") ? FileManager.default.homeDirectoryForCurrentUser.path + path.dropFirst() : path
+	}
+
+	/// Windows itself uses short names such as "DOCUME~1" in some places. Of a path that doesn't exist, this changes what there is of it.
+	static func long(_ path: String) -> String {
+		if let long = wired_long_path(path) {
+			defer { free(long) }
+
+			return String(cString: long).replacing("\\", with: "/")
+		}
+
+		let folder = (path as NSString).deletingLastPathComponent, name = (path as NSString).lastPathComponent
+
+		guard !folder.isEmpty, folder != path, isAbsolute(folder) else { return path }
+
+		let start = long(folder)
+
+		// Only the root of a drive ends with one.
+		return start.hasSuffix("/") ? start + name : start + "/" + name
 	}
 
 	private static func error() -> NSError {

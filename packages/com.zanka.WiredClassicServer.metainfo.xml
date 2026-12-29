@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+	<id>com.zanka.WiredClassicServer</id>
+	<name>Wired Classic Server</name>
+	<summary>Your own server for chat, news and files</summary>
+	<metadata_license>CC0-1.0</metadata_license>
+	<project_license>BSD-2-Clause</project_license>
+	<developer id="io.github.docmeth02">
+		<name>docmeth02</name>
+	</developer>
+	<description>
+		<p>Wired Classic Server runs a server of the Wired 1.x protocol on your computer, for chat, private messages, news and the exchange of files over TLS, with accounts and groups for the people you invite.</p>
+	</description>
+	<launchable type="desktop-id">com.zanka.WiredClassicServer.desktop</launchable>
+	<url type="homepage">https://github.com/docmeth02/wired-multiplatform</url>
+	<content_rating type="oars-1.1">
+		<content_attribute id="social-chat">intense</content_attribute>
+	</content_rating>
+	<releases>
+		<release version="@VERSION@" date="@DATE@"/>
+	</releases>
+</component>

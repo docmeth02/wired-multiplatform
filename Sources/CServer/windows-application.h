@@ -95,6 +95,23 @@ static inline char *wired_program_folder(void) {
 	return wired_narrow(path);
 }
 
+/* With the whole names in place of short ones such as "DOCUME~1", which libwired refuses, or NULL if nothing is there. */
+static inline char *wired_long_path(const char *path) {
+	wchar_t	*wide = wired_wide(path), *whole;
+	DWORD	length = wide ? GetLongPathNameW(wide, NULL, 0) : 0;
+	char	*result = NULL;
+
+	whole = length > 0 ? (wchar_t *) calloc(length, sizeof(wchar_t)) : NULL;
+
+	if(whole && GetLongPathNameW(wide, whole, length) > 0)
+		result = wired_narrow(whole);
+
+	free(whole);
+	free(wide);
+
+	return result;
+}
+
 /* The device and number of a file, or false. */
 static inline bool wired_identity(const char *path, char *identity) {
 	wchar_t	*wide = wired_wide(path);

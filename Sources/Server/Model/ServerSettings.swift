@@ -6,7 +6,7 @@ let WCDataPathEnvironmentKey = "WIRED_SERVER_ROOT"
 /// The same path always has the same form, also on Windows: with "/" between the names.
 func WCDataPath() -> String {
 	if let path = ProcessInfo.processInfo.environment[WCDataPathEnvironmentKey], !path.isEmpty {
-		return URL(filePath: path).standardizedFileURL.path
+		return StoredFile.long(URL(filePath: path).standardizedFileURL.path)
 	}
 
 	return StoredFile.dataFolder.path

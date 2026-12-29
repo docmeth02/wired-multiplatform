@@ -26,6 +26,9 @@ enum StoredFile {
 
 	static func isAbsolute(_ path: String) -> Bool { path.hasPrefix("/") }
 
+	/// Only Windows has short names for files.
+	static func long(_ path: String) -> String { path }
+
 	static func expanded(_ path: String) -> String { (path as NSString).expandingTildeInPath }
 
 	private static func error() -> NSError {

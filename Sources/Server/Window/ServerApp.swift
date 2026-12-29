@@ -13,7 +13,7 @@ struct ServerApp: App {
 		Window("Wired Classic Server", id: "main") {
 			ServerView(model: delegate.model)
 		}
-		.defaultSize(width: 900, height: 700)
+		.defaultSize(width: 1040, height: 700)
 		.commands { ServerCommands(model: delegate.model) }
 	}
 }
