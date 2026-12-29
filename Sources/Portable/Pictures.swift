@@ -70,7 +70,7 @@ extension CGImage {
 }
 
 /// What `wired_picture_read()` made of a picture.
-private struct Picture {
+struct Picture {
 	let width: Int
 	let height: Int
 	let bytes: Data

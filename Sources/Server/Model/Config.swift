@@ -1,0 +1,107 @@
+import Foundation
+
+/// The settings in wired.conf, of which only the lines that were changed are written.
+final class WCConfig: WCTextFile {
+	/// What the server uses for a setting that is not in the file, see wd_wi_settings_spec in wired/wired/settings.c.
+	private static let defaultValues = [
+		"name": "Wired Server",
+		"description": "Wired Server",
+		"port": "2000",
+		"total downloads": "10",
+		"total uploads": "10",
+		"client downloads": "1",
+		"client uploads": "1",
+		"files": "files",
+		"pid": "wired.pid",
+		"status": "wired.status",
+		"users": "users",
+		"groups": "groups",
+		"news": "news",
+		"banlist": "banlist",
+		"certificate": "etc/certificate.pem",
+	]
+
+	private var values: [String: [String]] = [:]
+	private var changedKeys: Set<String> = []
+
+	override init(contentsOfFile path: String) throws {
+		try super.init(contentsOfFile: path)
+		readValues()
+	}
+
+	private static func parts(of line: String) -> (key: String, value: String)? {
+		guard !line.hasPrefix("#"), let equals = line.firstIndex(of: "=") else { return nil }
+
+		return (line[..<equals].trimmingCharacters(in: .whitespaces).lowercased(),
+			line[line.index(after: equals)...].trimmingCharacters(in: .whitespacesAndNewlines))
+	}
+
+	private func readValues() {
+		values = [:]
+		changedKeys = []
+
+		for case let (key, value)? in lines().map(Self.parts) {
+			values[key, default: []].append(value)
+		}
+	}
+
+	/// The server uses the last one if a setting appears more than once.
+	func string(forKey key: String) -> String! {
+		values[key]?.last ?? Self.defaultValues[key] ?? ""
+	}
+
+	func array(forKey key: String) -> [Any]! {
+		values[key] ?? []
+	}
+
+	func path(forKey key: String) -> String! {
+		WCExpandWiredPath(string(forKey: key))
+	}
+
+	func bool(forKey key: String) -> Bool {
+		let string = string(forKey: key).lowercased()
+
+		return ["yes", "true"].contains(string) || (string as NSString).intValue > 0
+	}
+
+	func int(forKey key: String) -> Int32 {
+		(string(forKey: key) as NSString).intValue
+	}
+
+	func setString(_ string: String, forKey key: String) {
+		setArray(string.isEmpty ? [] : [string], forKey: key)
+	}
+
+	func setArray(_ array: [String], forKey key: String) {
+		let new = array.map { $0.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces) }
+
+		guard new != values[key] ?? [] else { return }
+
+		changedKeys.insert(key)
+		values[key] = new.isEmpty ? nil : new
+	}
+
+	override func isChanged() -> Bool { !changedKeys.isEmpty }
+
+	override func lines(byApplyingChangesTo lines: [String]) throws -> [String] {
+		var result = lines
+
+		for key in changedKeys.sorted() {
+			let old = result.indices.filter { Self.parts(of: result[$0])?.key == key }
+			// A new setting is placed below its commented out example.
+			let place = old.first ?? result.firstIndex { $0.hasPrefix("#\(key) =") }.map { $0 + 1 } ?? result.count
+
+			for index in old.reversed() {
+				result.remove(at: index)
+			}
+
+			result.insert(contentsOf: (values[key] ?? []).map { "\(key) = \($0)" }, at: place)
+		}
+
+		return result
+	}
+
+	override func didSave() {
+		readValues()
+	}
+}

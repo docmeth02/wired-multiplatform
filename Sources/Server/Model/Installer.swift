@@ -1,0 +1,96 @@
+import Foundation
+
+/// There was no server on these systems before, so there is nothing to import.
+let WCOldInstallationPath = ""
+
+/// Creates the data folder of the server. The configuration file is written last: without it nothing is installed.
+enum WCInstaller {
+	private static let privateNames = ["banlist", "groups", "news", "users"]
+
+	static func isInstalled() -> Bool {
+		FileManager.default.fileExists(atPath: WCExpandWiredPath("etc/wired.conf"))
+	}
+
+	static func hasInstallation(atPath path: String) -> Bool { false }
+
+	static func importInstallation(atPath path: String) throws {
+		throw CocoaError(.featureUnsupported)
+	}
+
+	/// Everything is prepared beside the folder and then renamed, so that an incomplete one never exists.
+	static func installDefaults() throws {
+		let manager = FileManager.default
+		let folder = WCDataPath(), new = folder + ".new"
+
+		// From an attempt that was interrupted.
+		if manager.fileExists(atPath: new) {
+			try manager.removeItem(atPath: new)
+		}
+
+		try manager.createDirectory(at: URL(filePath: folder).deletingLastPathComponent(), withIntermediateDirectories: true)
+
+		do {
+			try fill(new)
+			try keepOldFolder(folder)
+			try manager.moveItem(atPath: new, toPath: folder)
+		} catch {
+			try? manager.removeItem(atPath: new)
+
+			throw error
+		}
+	}
+
+	private static func fill(_ folder: String) throws {
+		let defaults = StoredFile.programFolder.appending(path: "Defaults")
+
+		try StoredFile.createPrivateFolder(folder)
+		try StoredFile.createPrivateFolder(folder + "/etc")
+		try copyFolder(defaults.appending(path: "files"), to: folder + "/files")
+
+		for name in privateNames + ["etc/wired.conf"] {
+			try StoredFile.replace(folder + "/" + name, with: Data(contentsOf: defaults.appending(path: name)))
+		}
+
+		let config = try WCConfig(contentsOfFile: folder + "/etc/wired.conf")
+
+		// The server runs as the user who opened the application.
+		for (key, value) in StoredFile.owner {
+			config.setString(value, forKey: key)
+		}
+
+		try config.save()
+	}
+
+	/// With the hidden files that tell the server what kind of folder it is.
+	private static func copyFolder(_ source: URL, to path: String) throws {
+		let manager = FileManager.default
+
+		try StoredFile.createFolder(path)
+
+		for name in try manager.contentsOfDirectory(atPath: source.path) {
+			let url = source.appending(path: name)
+
+			if try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
+				try copyFolder(url, to: path + "/" + name)
+			} else {
+				try Data(contentsOf: url).write(to: URL(filePath: path + "/" + name))
+			}
+		}
+	}
+
+	/// Without a configuration it is not a usable data folder, but it may hold something of the user.
+	private static func keepOldFolder(_ folder: String) throws {
+		let manager = FileManager.default
+
+		guard manager.fileExists(atPath: folder) else { return }
+
+		var old = folder + ".old", number = 2
+
+		while manager.fileExists(atPath: old) {
+			old = "\(folder).old \(number)"
+			number += 1
+		}
+
+		try manager.moveItem(atPath: folder, toPath: old)
+	}
+}

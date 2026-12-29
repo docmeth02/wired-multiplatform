@@ -1,0 +1,4 @@
+module CServer [system] {
+	header "shim.h"
+	export *
+}

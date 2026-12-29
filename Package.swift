@@ -9,6 +9,8 @@ import PackageDescription
 let environment = ProcessInfo.processInfo.environment
 let build = environment["WIRED_BUILD"] ?? "build"
 let tepUI = environment["TEPUI"]
+/// Which application: "client", or "server" for the one that runs a server.
+let isServer = environment["WIRED_PROGRAM"] == "server"
 
 let shared = ["Files", "Link", "Model", "Protocol"].map { "wired/WiredMac/\($0)" }
 
@@ -114,4 +116,32 @@ if let tepUI {
 	]
 }
 
-let package = Package(name: "WiredMultiplatform", products: products, dependencies: dependencies, targets: targets)
+if isServer {
+	// The model of the Mac app with counterparts of its classes in Objective-C, and its tests.
+	let models = ["AccountsModel", "ConfigModel", "Prompter", "ServerModel", "StatusModel"].map { "wired/WiredServer/Model/\($0).swift" }
+	let portable = ["Sources/Portable/Pictures.swift", "Sources/Portable/Localization.swift", "wired/WiredMac/Link/BlockingWork.swift"]
+	#if os(Windows)
+	let folder = "Sources/Server/Windows"
+	#else
+	let folder = "Sources/Server/Linux"
+	#endif
+
+	products = []
+	targets = [
+		.target(name: "AppKit", path: "Sources/Modules/AppKit"),
+		.target(name: "os", path: "Sources/Modules/os"),
+		.target(name: "WiredServerModel", path: "Sources/Modules/WiredServerModel"),
+		.target(name: "WiredFoundation", path: "Sources/Modules/WiredFoundation"),
+		.target(name: "CryptoKit", dependencies: [.product(name: "Crypto", package: "swift-crypto")], path: "Sources/Modules/CryptoKit"),
+		.systemLibrary(name: "CServer", path: "Sources/CServer"),
+		services[1],
+		.target(name: "WiredServerKit", dependencies: ["os", "AppKit", "CryptoKit", "WiredServerModel", "WiredFoundation", "CServer", "CPictures",
+			.product(name: "CryptoExtras", package: "swift-crypto")], path: ".",
+			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link"])
+				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts"],
+			sources: models + portable + ["Sources/Server/Core.swift", "Sources/Server/Model", folder], swiftSettings: observation),
+		.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel"], path: "tests/WiredServerTests"),
+	]
+}
+
+let package = Package(name: "WiredMultiplatform", defaultLocalization: isServer ? "en" : nil, products: products, dependencies: dependencies, targets: targets)
