@@ -13,7 +13,7 @@ Wired Classic Server runs a server on the PC that you already have, on Windows a
 3. Put something into the shared files: "Show Data Folder" on the page "System" opens the folder, they are in `files`.
 4. Connect with Wired Classic. In the same network a server on Windows appears by itself; for one on Linux, enter its address.
 
-**The server keeps running when you close the window.** On Windows an icon beside the clock shows that; with it you can open the app and stop the server. On Linux, open the app again to stop it.
+**The server keeps running when you close the window.** On Windows an icon beside the clock, behind the small arrow at first, shows that; with it you can open the app and stop the server. On Linux, open the app again to stop it.
 
 On the page "System" you can also let the server start when you log in, and keep the computer awake while it runs. Both are off at first.
 
@@ -29,7 +29,9 @@ Everybody gets an account, or a group with the same privileges for several peopl
 
 ## Let people in from outside
 
-At home your router keeps the server hidden. Forward two ports to your PC: **2000 and 2001**, both TCP. If you choose another port on the page "General", it is that one and the next. Then give people your address. If Windows asks whether the server may use the network, allow it.
+At home your router keeps the server hidden. Forward two ports to your PC: **2000 and 2001**, both TCP. If you choose another port on the page "General", it is that one and the next. Then give people your address.
+
+**On Windows** the firewall asks at the first start whether "wired" may use the network. Choose "Allow", otherwise nobody can connect from another computer. That needs an administrator. If you chose "Cancel", open "Allow an app through the firewall" in Windows and turn on `wired.exe`.
 
 The server is always encrypted. When somebody connects for the first time, their client keeps the fingerprint of your certificate and warns them if it ever changes.
 
