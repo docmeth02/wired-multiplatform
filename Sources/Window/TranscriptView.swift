@@ -82,6 +82,7 @@ private struct TranscriptScrollView: View {
 	private static let openingMargin = 60.0
 
 	@State private var position = ScrollPosition(edge: .bottom)
+	@State private var hasSize = false
 
 	var body: some View {
 		let entries = transcript.entries
@@ -103,13 +104,16 @@ private struct TranscriptScrollView: View {
 		.scrollPosition($position)
 		.onScrollGeometryChange(for: TranscriptController.Metrics.self) { geometry in
 			TranscriptController.Metrics(offset: geometry.contentOffset.y, height: geometry.containerSize.height, contentHeight: geometry.contentSize.height)
-		} action: { old, new in
-			// There is no size before the first layout.
+		} action: { _, new in
+			// There is no size before the first layout. Not every system tells of that.
 			guard new.height > 0 else { return }
 
+			let isFirst = !hasSize
+
+			hasSize = true
 			controller.moved(to: new)
 
-			if old.height <= 0, let id = controller.openingID {
+			if isFirst, let id = controller.openingID {
 				scroll(to: .opening(id))
 			}
 		}
@@ -149,11 +153,15 @@ private struct TranscriptScrollView: View {
 				position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: min(Self.openingMargin / metrics.height, 0.5)))
 			}
 
-			controller.opened()
+			// Until it is there, the view still tells of its old place, often the end: what is there would count as read. And where
+			// all of the text fits, it doesn't tell anything.
+			Task {
+				try? await Task.sleep(for: .milliseconds(300))
 
-			// Where all of the text fits, nothing moves that would tell of it.
-			if metrics.contentHeight <= metrics.height {
-				controller.moved(to: metrics)
+				guard controller.openingID == id else { return }
+
+				controller.opened()
+				controller.moved(to: controller.metrics)
 			}
 		}
 	}
