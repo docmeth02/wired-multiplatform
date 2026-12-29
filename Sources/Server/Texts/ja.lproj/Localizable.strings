@@ -1,0 +1,20 @@
+/* What the catalogue of the Mac app doesn't have. */
+"File" = "ファイル";
+"Edit" = "編集";
+"Window" = "ウインドウ";
+"Help" = "ヘルプ";
+"Undo" = "取り消す";
+"Redo" = "やり直す";
+"Copy" = "コピー";
+"today" = "今日";
+"yesterday" = "昨日";
+"%llu bytes" = "%lluバイト";
+"Keep the computer awake while the server runs" = "サーバの動作中はコンピュータをスリープさせない";
+"Further Folders" = "その他のフォルダ";
+"Add Folder…" = "フォルダを追加…";
+"Remove Folder" = "フォルダを取り除く";
+"They appear beside the shared files. Whoever may change files can also change those in them." = "共有ファイルと並んで表示されます。ファイルを変更できる人は、これらのフォルダ内のファイルも変更できます。";
+"“%@” cannot be added" = "“%@”を追加できません";
+"It is in the files folder already, or the files folder is in it." = "すでにファイルフォルダの中にあるか、ファイルフォルダがその中にあります。";
+"The server cannot be started at login" = "ログイン時にサーバを起動できません";
+"There is no such folder." = "そのフォルダはありません。";

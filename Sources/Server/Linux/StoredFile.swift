@@ -47,7 +47,7 @@ enum StoredFile {
 		try Data(contentsOf: URL(filePath: path))
 	}
 
-	private static func resolved(_ path: String) -> String {
+	static func resolved(_ path: String) -> String {
 		(path as NSString).resolvingSymlinksInPath
 	}
 
@@ -146,6 +146,33 @@ enum StoredFile {
 
 			throw error
 		}
+	}
+
+	/// Also true for a link that leads nowhere.
+	static func exists(_ path: String) -> Bool {
+		var information = Glibc.stat()
+
+		return lstat(path, &information) == 0
+	}
+
+	/// Where a link to a folder leads, or `nil` for everything else.
+	static func target(ofLink path: String) -> String? {
+		var isFolder: ObjCBool = false
+
+		guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: path) else { return nil }
+
+		// One whose folder is missing can still be removed.
+		return !FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) || isFolder.boolValue ? target : nil
+	}
+
+	static func createLink(at path: String, to target: String) throws {
+		try check(symlink(target, path))
+	}
+
+	static func removeLink(at path: String) throws {
+		guard target(ofLink: path) != nil else { throw serverError(String(cString: strerror(ENOENT)), path) }
+
+		try check(unlink(path))
 	}
 
 	static func createPrivateFolder(_ path: String) throws {

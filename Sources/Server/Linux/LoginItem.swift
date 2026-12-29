@@ -10,7 +10,8 @@ enum LoginItem {
 		if WCSettings.hasCustomDataPath() { return WCDataPath() + "/autostart/\(identifier).desktop" }
 
 		// In a sandbox, the other variable leads to a folder of the application.
-		let folder = environment["HOST_XDG_CONFIG_HOME"] ?? (environment["FLATPAK_ID"] == nil ? environment["XDG_CONFIG_HOME"] : nil)
+		let variables = ["HOST_XDG_CONFIG_HOME"] + (environment["FLATPAK_ID"] == nil ? ["XDG_CONFIG_HOME"] : [])
+		let folder = variables.compactMap { environment[$0] }.first { $0.hasPrefix("/") }
 			?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config").path
 
 		return folder + "/autostart/\(identifier).desktop"
@@ -23,12 +24,15 @@ enum LoginItem {
 		return "\"" + escaped.replacing("\\", with: "\\\\").replacing("%", with: "%%") + "\""
 	}
 
-	private static var entry: String {
+	private static var command: [String] {
 		let environment = ProcessInfo.processInfo.environment
 		let start = environment["FLATPAK_ID"].map { ["flatpak", "run", "--command=wired-server-agent", $0] } ?? [ServerProcess.agent.path]
-		let command = start + [WCDataPath(), ServerProcess.executable.path] + WCSettings.shared().launchArguments()
 
-		return """
+		return start + [WCDataPath(), ServerProcess.executable.path] + WCSettings.shared().launchArguments()
+	}
+
+	private static var entry: String {
+		"""
 			[Desktop Entry]
 			Type=Application
 			Name=Wired Classic Server
@@ -48,6 +52,11 @@ enum LoginItem {
 
 	static func set(_ value: Bool) throws {
 		if value {
+			// Such a character would end the line in the file, and what follows would be a setting of its own.
+			if let argument = command.first(where: { $0.unicodeScalars.contains { $0.properties.generalCategory == .control } }) {
+				throw serverError(String(localized: "The server cannot be started at login"), argument)
+			}
+
 			try FileManager.default.createDirectory(at: URL(filePath: path).deletingLastPathComponent(), withIntermediateDirectories: true)
 			try StoredFile.replace(path, with: Data(entry.utf8))
 		} else if isOn {

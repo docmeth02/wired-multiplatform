@@ -19,7 +19,7 @@ rm -rf "$folder/Defaults"
 cp -R wired/wired/run "$folder/Defaults"
 mkdir -p "$folder/Defaults/etc"
 cp "$wired/wired/etc/wired.conf" "$folder/Defaults/etc/"
-export LANG=C.UTF-8
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
 [ $# -eq 0 ] || exec "$folder/WiredMultiplatformPackageTests.xctest" "$@"
 # Each class has its own data folders and ports, so they can run at the same time.
 logs=$(mktemp -d); trap 'rm -rf "$logs"' EXIT

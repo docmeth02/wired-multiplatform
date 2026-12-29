@@ -1,0 +1,20 @@
+/* What the catalogue of the Mac app doesn't have. */
+"File" = "Fichier";
+"Edit" = "Édition";
+"Window" = "Fenêtre";
+"Help" = "Aide";
+"Undo" = "Annuler";
+"Redo" = "Rétablir";
+"Copy" = "Copier";
+"today" = "aujourd’hui";
+"yesterday" = "hier";
+"%llu bytes" = "%llu octets";
+"Keep the computer awake while the server runs" = "Empêcher la mise en veille tant que le serveur fonctionne";
+"Further Folders" = "Autres dossiers";
+"Add Folder…" = "Ajouter un dossier…";
+"Remove Folder" = "Supprimer le dossier";
+"They appear beside the shared files. Whoever may change files can also change those in them." = "Ils apparaissent à côté des fichiers partagés. Quiconque peut modifier des fichiers peut aussi modifier ceux qu’ils contiennent.";
+"“%@” cannot be added" = "« %@ » ne peut pas être ajouté";
+"It is in the files folder already, or the files folder is in it." = "Il se trouve déjà dans le dossier des fichiers, ou le dossier des fichiers s’y trouve.";
+"The server cannot be started at login" = "Le serveur ne peut pas être lancé à l’ouverture de session";
+"There is no such folder." = "Ce dossier n’existe pas.";

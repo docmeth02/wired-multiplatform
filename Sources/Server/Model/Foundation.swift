@@ -52,6 +52,13 @@ final class WIDateFormatter {
 }
 
 extension NSString {
+	/// Foundation has it only for Apple's systems.
+	var abbreviatingWithTildeInPath: String {
+		let path = self as String, home = FileManager.default.homeDirectoryForCurrentUser.path
+
+		return path == home || path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
+	}
+
 	static func humanReadableStringForSize(inBytes bytes: UInt64) -> String {
 		if bytes < 1000 { return String(localized: "\(bytes) bytes") }
 

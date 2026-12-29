@@ -41,6 +41,11 @@ static inline int wired_agent_ask(const char *folder, char letter, char *answer,
 
 	error = errno;
 	answer[length] = '\0';
+
+	/* it ended while it answered */
+	if(!strchr(answer, '\n'))
+		length = 0;
+
 	answer[strcspn(answer, "\n")] = '\0';
 
 	if(fd >= 0)

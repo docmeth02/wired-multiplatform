@@ -31,8 +31,16 @@ enum WCInstaller {
 
 		do {
 			try fill(new)
-			try keepOldFolder(folder)
-			try manager.moveItem(atPath: new, toPath: folder)
+
+			let old = try keepOldFolder(folder)
+
+			do {
+				try manager.moveItem(atPath: new, toPath: folder)
+			} catch {
+				if let old { try? manager.moveItem(atPath: old, toPath: folder) }
+
+				throw error
+			}
 		} catch {
 			try? manager.removeItem(atPath: new)
 
@@ -79,10 +87,10 @@ enum WCInstaller {
 	}
 
 	/// Without a configuration it is not a usable data folder, but it may hold something of the user.
-	private static func keepOldFolder(_ folder: String) throws {
+	private static func keepOldFolder(_ folder: String) throws -> String? {
 		let manager = FileManager.default
 
-		guard manager.fileExists(atPath: folder) else { return }
+		guard manager.fileExists(atPath: folder) else { return nil }
 
 		var old = folder + ".old", number = 2
 
@@ -92,5 +100,7 @@ enum WCInstaller {
 		}
 
 		try manager.moveItem(atPath: folder, toPath: old)
+
+		return old
 	}
 }

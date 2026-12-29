@@ -36,7 +36,7 @@ func others(in folder: String, than used: [String]) -> [String] {
 }
 
 let unused = others(in: "wired", than: ["WiredMac"])
-	+ others(in: "wired/WiredMac", than: ["Files", "Link", "Model", "Protocol", "Views", "Localizable.xcstrings"])
+	+ others(in: "wired/WiredMac", than: ["Files", "Link", "Model", "Protocol", "Views", "Localizable.xcstrings"]) + ["Sources/Server/Texts"]
 
 #if os(Windows)
 let system = "Sources/Windows"
@@ -119,7 +119,7 @@ if let tepUI {
 if isServer {
 	// The model of the Mac app with counterparts of its classes in Objective-C, and its tests.
 	let models = ["AccountsModel", "ConfigModel", "Prompter", "ServerModel", "StatusModel"].map { "wired/WiredServer/Model/\($0).swift" }
-	let portable = ["Sources/Portable/Pictures.swift", "Sources/Portable/Localization.swift", "wired/WiredMac/Link/BlockingWork.swift"]
+	let portable = ["Sources/Portable/Formats.swift", "Sources/Portable/Pictures.swift", "Sources/Portable/Localization.swift", "wired/WiredMac/Link/BlockingWork.swift"]
 	#if os(Windows)
 	let folder = "Sources/Server/Windows"
 	#else
@@ -138,10 +138,34 @@ if isServer {
 		.target(name: "WiredServerKit", dependencies: ["os", "AppKit", "CryptoKit", "WiredServerModel", "WiredFoundation", "CServer", "CPictures",
 			.product(name: "CryptoExtras", package: "swift-crypto")], path: ".",
 			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link"])
-				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts"],
+				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts", "Sources/Server/Texts"],
 			sources: models + portable + ["Sources/Server/Core.swift", "Sources/Server/Model", folder], swiftSettings: observation),
 		.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel"], path: "tests/WiredServerTests"),
 	]
+
+	#if !os(Windows)
+	if tepUI != nil {
+		let pages = ["AccountsView", "AdvancedPage", "GeneralPage", "MainView", "OverviewView"].map { "wired/WiredServer/Views/\($0).swift" }
+			+ ["AccountParts", "LabeledField", "SettingsControls"].map { "wired/WiredMac/Views/\($0).swift" }
+		let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "WiredServerModel", "WiredFoundation", "CServer", "CPictures", "CDialogs",
+			.product(name: "CryptoExtras", package: "swift-crypto")]
+			+ ["TepUI", "TepGTK", "SwiftUI", "Charts", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers"].map { .product(name: $0, package: "TepUI") }
+
+		// Core and views are one module here too, in place of those for the tests.
+		targets.removeAll { ["WiredServerKit", "WiredServerTests", "os"].contains($0.name) }
+		targets += [
+			.systemLibrary(name: "CDialogs", path: "Sources/CDialogs", pkgConfig: "libadwaita-1", providers: [.apt(["libadwaita-1-dev"])]),
+			.executableTarget(name: "WiredServerWindow", dependencies: modules, path: ".",
+				exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link", "Views"])
+					+ others(in: "wired/WiredServer", than: ["Model", "Views", "Localizable.xcstrings"]) + ["Sources/Texts", "Sources/Portable/Localization.swift"],
+				sources: models + portable.filter { !$0.hasSuffix("Localization.swift") } + pages
+					+ ["Sources/Window/AvatarView.swift", "Sources/Server/Model", "Sources/Server/Window", folder],
+				resources: [.copy("wired/WiredServer/Localizable.xcstrings"), .copy("packages/com.zanka.WiredClassicServer.png")]
+					+ ["de", "en", "fr", "it", "ja"].map { .copy("Sources/Server/Texts/\($0).lproj") },
+				swiftSettings: observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])]),
+		]
+	}
+	#endif
 }
 
 let package = Package(name: "WiredMultiplatform", defaultLocalization: isServer ? "en" : nil, products: products, dependencies: dependencies, targets: targets)

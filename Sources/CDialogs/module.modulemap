@@ -1,0 +1,4 @@
+module CDialogs {
+	header "shim.h"
+	export *
+}

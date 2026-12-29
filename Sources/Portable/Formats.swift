@@ -42,6 +42,8 @@ extension Duration {
 }
 
 extension BinaryInteger {
+	func formatted() -> String { formatted(IntegerFormatStyle<Self>()) }
+
 	func formatted<Style: FormatStyle>(_ style: Style) -> Style.FormatOutput where Style.FormatInput == Self {
 		style.locale(.user).format(self)
 	}

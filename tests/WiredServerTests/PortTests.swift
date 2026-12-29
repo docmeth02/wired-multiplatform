@@ -63,7 +63,7 @@ final class PortTests: ServerAppTestCase {
 			_ = certificateFile(damaged)
 		}
 
-		XCTAssertEqual(certificateFile(data)?.fingerprint(), WCCertificate(contentsOfFile: path("etc/certificate.pem"))?.fingerprint())
+		XCTAssertEqual(try XCTUnwrap(certificateFile(data)).fingerprint(), try XCTUnwrap(WCCertificate(contentsOfFile: path("etc/certificate.pem"))).fingerprint())
 	}
 
 	private func certificateFile(_ data: Data) -> WCCertificate? {
@@ -107,6 +107,52 @@ final class PortTests: ServerAppTestCase {
 		XCTAssertTrue(LoginItem.isOutdated)
 		try LoginItem.set(false)
 		XCTAssertFalse(LoginItem.isOn)
+
+		// It must not become a line of its own.
+		try WCSettings.shared().setLogFile(folder.path + "/a\nExec=b", lines: 0)
+		XCTAssertThrowsError(try LoginItem.set(true))
+		XCTAssertFalse(LoginItem.isOn)
+	}
+
+	func testSharedFolders() async throws {
+		let model = try await openModel()
+		let files = try XCTUnwrap(model.config.filesPath), music = folder.path + "/Music"
+		let folders = SharedFolders()
+
+		try FileManager.default.createDirectory(atPath: music + "/Album", withIntermediateDirectories: true)
+		folders.read(in: files)
+		XCTAssertEqual(folders.links, [])
+		try folders.add(music, in: files)
+		try folders.add(music, in: files)
+		XCTAssertEqual(folders.links.map(\.name), ["Music", "Music 2"])
+		XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: files + "/Music"), ["Album"])
+
+		// These would contain themselves, are missing or no folders.
+		for path in [files, files + "/Uploads", folder.path, "/", files + "/Drop Box/../Uploads", music + "/missing", path("users")] {
+			XCTAssertThrowsError(try folders.add(path, in: files), path)
+		}
+
+		try folders.remove(folders.links[0], in: files)
+		XCTAssertEqual(folders.links.map(\.name), ["Music 2"])
+		XCTAssertThrowsError(try folders.remove(SharedFolders.Link(name: "Uploads", target: ""), in: files), "no link")
+		XCTAssertTrue(FileManager.default.fileExists(atPath: files + "/Uploads"))
+		XCTAssertTrue(FileManager.default.fileExists(atPath: music + "/Album"), "the folder itself stays")
+
+		// One that is gone can be removed too.
+		try FileManager.default.removeItem(atPath: music)
+		folders.read(in: files)
+		try folders.remove(try XCTUnwrap(folders.links.first), in: files)
+		XCTAssertEqual(folders.links, [])
+	}
+
+	func testKeepingAwake() async throws {
+		try WCInstaller.installDefaults()
+		XCTAssertFalse(KeepAwake.isOn)
+		try KeepAwake.set(true)
+		XCTAssertTrue(FileManager.default.fileExists(atPath: path("keep-awake")))
+		try KeepAwake.set(false)
+		try KeepAwake.set(false)
+		XCTAssertFalse(KeepAwake.isOn)
 	}
 
 	func testSizes() async {
