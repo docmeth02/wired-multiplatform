@@ -92,7 +92,6 @@ final class TextFormatter {
 		var text = text
 
 		if text.characters.count > characterLimit {
-			NSSound.beep()
 			text = limited(text)
 		}
 
@@ -105,6 +104,11 @@ final class TextFormatter {
 		let start = zip(old, new).prefix { $0 == $1 }.count
 		let end = zip(old.dropFirst(start).reversed(), new.dropFirst(start).reversed()).prefix { $0 == $1 }.count
 		let inserted = new.count - start - end
+
+		// Deleting is always possible, also if there is still too much then.
+		guard inserted > 0 else { return text }
+
+		NSSound.beep()
 
 		guard surplus <= inserted else { return content }
 

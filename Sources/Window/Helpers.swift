@@ -60,6 +60,9 @@ private struct OpeningFocus: ViewModifier {
 		content
 			.focused($isFocused)
 			.onAppear {
+				// From now on it is known what the user does last, also for the first key.
+				_ = NSApp.currentEvent
+
 				if isWanted {
 					isFocused = true
 				}

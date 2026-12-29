@@ -13,7 +13,7 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 | Client | does what the Mac app 2.0 does, on both systems, except for the points under "Open". Packages: a ZIP of 140 MB for Windows, a Flatpak of 23 MB for Linux |
 | Server on Windows | `wired` runs there since pull request 6 of the `wired` repository, with line endings of Windows and letters like ü in its folder since pull request 7 |
 | App for the server | complete on both systems, also from its packages: a ZIP of 129 MB for Windows, a Flatpak of 23 MB for Linux |
-| `wired`, branch `libwired-windows` | v2.0-rc1 with the port and the pull requests 1 to 9. Pull request 10 brings 2.1 beta 1 to it, and the submodule on `preview-2` points to that |
+| `wired`, branch `libwired-windows` | 2.1 beta 1 with the port and the pull requests 1 to 10. The submodule on `preview-2` points to it |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 8 are accepted by its author; the rest follows in small ones |
 
 **Preview 1 is released** since 29 December 2026, tag `v2.0-preview1`. Its four packages were tried in new accounts, on Windows without administrator rights, and by the user.

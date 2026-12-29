@@ -14,6 +14,8 @@ typedef struct {
 	long long maximum_area;
 	/// The longer side of what is made of it. Smaller pictures keep their size.
 	int pixels;
+	/// How a camera was held, as in EXIF, or 0 if the decoder has to find that out.
+	int orientation;
 } wired_picture_limits;
 
 /// Lines of red, green, blue and alpha without gaps, or a file. The caller frees the bytes, which are NULL if the picture can't
@@ -59,33 +61,30 @@ static const GUID wired_picture_pixels = { 0xF5C7AD2D, 0x6A8D, 0x43DD, { 0xA7, 0
 static const GUID wired_picture_photo_pixels = { 0x6FDDC324, 0x4E03, 0x4BFE, { 0xB1, 0x85, 0x3D, 0x77, 0x76, 0x8D, 0xC9, 0x0C } };
 
 /// How a camera was held, as in EXIF.
-static inline WICBitmapTransformOptions wired_picture_turn(IWICBitmapFrameDecode *frame) {
+static inline WICBitmapTransformOptions wired_picture_turn(IWICBitmapFrameDecode *frame, int orientation) {
 	static const WICBitmapTransformOptions turns[] = {
 		WICBitmapTransformRotate0, WICBitmapTransformRotate0, WICBitmapTransformFlipHorizontal, WICBitmapTransformRotate180,
 		WICBitmapTransformFlipVertical, (WICBitmapTransformOptions) (WICBitmapTransformRotate270 | WICBitmapTransformFlipHorizontal),
 		WICBitmapTransformRotate90, (WICBitmapTransformOptions) (WICBitmapTransformRotate90 | WICBitmapTransformFlipHorizontal),
 		WICBitmapTransformRotate270
 	};
-	// JPEG, TIFF and PNG each have it in a place of their own.
-	static const wchar_t *const places[] = { L"/app1/ifd/{ushort=274}", L"/ifd/{ushort=274}", L"/eXIf/ifd/{ushort=274}" };
 	IWICMetadataQueryReader *reader = NULL;
 	WICBitmapTransformOptions turn = WICBitmapTransformRotate0;
+	PROPVARIANT value;
+
+	if(orientation > 0 && orientation < (int) (sizeof(turns) / sizeof(turns[0])))
+		return turns[orientation];
 
 	if(FAILED(WIRED_CALL(frame, GetMetadataQueryReader, &reader)))
 		return turn;
 
-	for(size_t place = 0; place < sizeof(places) / sizeof(places[0]); place++) {
-		PROPVARIANT value;
+	memset(&value, 0, sizeof(value));
 
-		memset(&value, 0, sizeof(value));
+	if(SUCCEEDED(WIRED_CALL(reader, GetMetadataByName, L"/ifd/{ushort=274}", &value)) && value.vt == VT_UI2 &&
+	   value.uiVal < sizeof(turns) / sizeof(turns[0]))
+		turn = turns[value.uiVal];
 
-		if(SUCCEEDED(WIRED_CALL(reader, GetMetadataByName, places[place], &value)) && value.vt == VT_UI2 &&
-		   value.uiVal < sizeof(turns) / sizeof(turns[0]))
-			turn = turns[value.uiVal];
-
-		PropVariantClear(&value);
-	}
-
+	PropVariantClear(&value);
 	WIRED_CALL(reader, Release);
 
 	return turn;
@@ -129,7 +128,7 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 		   // Turning it asks for the lines in another order, which would decode it again for each.
 		   SUCCEEDED(WIRED_CALL(factory, CreateBitmapFromSource, (IWICBitmapSource *) converter, WICBitmapCacheOnLoad, &bitmap)) &&
 		   SUCCEEDED(WIRED_CALL(factory, CreateBitmapFlipRotator, &rotator)) &&
-		   SUCCEEDED(WIRED_CALL(rotator, Initialize, (IWICBitmapSource *) bitmap, wired_picture_turn(frame))) &&
+		   SUCCEEDED(WIRED_CALL(rotator, Initialize, (IWICBitmapSource *) bitmap, wired_picture_turn(frame, limits.orientation))) &&
 		   SUCCEEDED(WIRED_CALL(rotator, GetSize, &width, &height))) {
 			size_t size = (size_t) width * height * 4;
 
@@ -150,42 +149,6 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 	if(bitmap) WIRED_CALL(bitmap, Release);
 	if(converter) WIRED_CALL(converter, Release);
 	if(scaler) WIRED_CALL(scaler, Release);
-	if(frame) WIRED_CALL(frame, Release);
-	if(decoder) WIRED_CALL(decoder, Release);
-	if(input) WIRED_CALL(input, Release);
-	if(factory) WIRED_CALL(factory, Release);
-
-	if(SUCCEEDED(started))
-		CoUninitialize();
-
-	return result;
-}
-
-/// The size of the first image before any rotation, without decoding it. It is 0 if the system can't read this.
-static inline wired_picture wired_picture_size_of(const unsigned char *bytes, size_t length) {
-	IWICImagingFactory *factory = NULL;
-	IWICStream *input = NULL;
-	IWICBitmapDecoder *decoder = NULL;
-	IWICBitmapFrameDecode *frame = NULL;
-	wired_picture result = { NULL, 0, 0, 0 };
-	UINT width = 0, height = 0;
-	HRESULT started;
-
-	if(length > 0x7FFFFFFF)
-		return result;
-
-	started = CoInitializeEx(NULL, COINIT_MULTITHREADED);
-
-	if(SUCCEEDED(CoCreateInstance(&wired_picture_factory_class, NULL, CLSCTX_INPROC_SERVER, &wired_picture_factory_interface, (void **) &factory)) &&
-	   SUCCEEDED(WIRED_CALL(factory, CreateStream, &input)) &&
-	   SUCCEEDED(WIRED_CALL(input, InitializeFromMemory, (BYTE *) bytes, (DWORD) length)) &&
-	   SUCCEEDED(WIRED_CALL(factory, CreateDecoderFromStream, (IStream *) input, NULL, WICDecodeMetadataCacheOnDemand, &decoder)) &&
-	   SUCCEEDED(WIRED_CALL(decoder, GetFrame, 0, &frame)) &&
-	   SUCCEEDED(WIRED_CALL(frame, GetSize, &width, &height)) && width <= 0x7FFFFFFF && height <= 0x7FFFFFFF) {
-		result.width = (int) width;
-		result.height = (int) height;
-	}
-
 	if(frame) WIRED_CALL(frame, Release);
 	if(decoder) WIRED_CALL(decoder, Release);
 	if(input) WIRED_CALL(input, Release);
@@ -355,33 +318,6 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 		g_clear_object(&picture);
 	}
 
-	g_object_unref(loader);
-
-	return result;
-}
-
-static inline void wired_picture_size_found(GdkPixbufLoader *loader, int width, int height, gpointer data) {
-	wired_picture *found = (wired_picture *) data;
-
-	found->width = width;
-	found->height = height;
-	gdk_pixbuf_loader_set_size(loader, 0, 0);
-}
-
-/// The size of the first image before any rotation, without decoding it. It is 0 if the system can't read this.
-static inline wired_picture wired_picture_size_of(const unsigned char *bytes, size_t length) {
-	wired_picture result = { NULL, 0, 0, 0 };
-	GdkPixbufLoader *loader = gdk_pixbuf_loader_new();
-
-	g_signal_connect(loader, "size-prepared", G_CALLBACK(wired_picture_size_found), &result);
-
-	// Not everything at once, which some formats would decode in spite of the size.
-	for(size_t offset = 0; offset < length && result.width == 0; offset += 4096) {
-		if(!gdk_pixbuf_loader_write(loader, bytes + offset, MIN(length - offset, 4096), NULL))
-			break;
-	}
-
-	gdk_pixbuf_loader_close(loader, NULL);
 	g_object_unref(loader);
 
 	return result;

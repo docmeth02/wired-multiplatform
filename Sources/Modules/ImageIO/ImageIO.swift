@@ -82,8 +82,14 @@ public func CGImageSourceCreateThumbnailAtIndex(_ source: CGImageSource, _ index
 
 	guard index == 0 else { return nil }
 
-	let limits = wired_picture_limits(maximum_width: Int32(maximumArea), maximum_height: Int32(maximumArea), maximum_area: Int64(maximumArea),
-		pixels: Int32(clamping: side))
+	let header = source.header, area = header.width.multipliedReportingOverflow(by: header.height)
+
+	guard !area.overflow, area.partialValue <= maximumArea else { return nil }
+
+	// Whoever asks has only checked what the header says. The sides don't have to be the same: some decoders have turned the picture already.
+	let limits = wired_picture_limits(maximum_width: Int32(area.partialValue), maximum_height: Int32(area.partialValue), maximum_area: Int64(area.partialValue), pixels: Int32(clamping: side),
+		// The decoder for HEIC may have turned it, and knows that best.
+		orientation: header.type == "public.heic" ? 0 : Int32(header.orientation))
 
 	return source.data.withUnsafeBytes { bytes in
 		Pixels(wired_picture_read(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count, limits))?.image
