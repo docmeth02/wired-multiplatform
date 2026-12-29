@@ -13,10 +13,10 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 | Client | does what the Mac app 2.0 does, on both systems, except for the points under "Open". Packages: a ZIP of 140 MB for Windows, a Flatpak of 23 MB for Linux |
 | Server on Windows | `wired` runs there since pull request 6 of the `wired` repository, with line endings of Windows and letters like ü in its folder since pull request 7 |
 | App for the server | complete on both systems, also from its packages: a ZIP of 129 MB for Windows, a Flatpak of 23 MB for Linux |
-| `wired`, branch `libwired-windows` | v2.0-beta3 with the port and the pull requests 1 to 7. The submodule points to its merge with v2.0-rc1, the branch `windows-rc1` of pull request 8 |
+| `wired`, branch `libwired-windows` | v2.0-rc1 with the port and the pull requests 1 to 8. The submodule points to the branch `server-windows-review` of pull request 9, which has the fixes of the final review |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 8 are accepted by its author; the rest follows in small ones |
 
-**Next:** the final review, then the packages once more from empty build folders, tried on systems without anything of ours.
+**Next:** the four packages of preview 1 are built and were tried in new accounts, on Windows without administrator rights. They are in `local/` until somebody has used them; then the release.
 
 ## Plan
 
@@ -55,7 +55,7 @@ The client finds newer versions through the releases of this repository.
 - **Systems:** Windows 11 on Intel/AMD, Windows 10 without promises. Linux as a Flatpak, not on Flathub. Native look on each.
 - **Signing:** the ZIP is unsigned at first, then an application to SignPath.
 - **Versions:** the number of the Mac version plus "preview". A notice about new versions with a link; later the automatic update that the Mac client gets after 2.1.
-- **The server** runs as the user who is signed in, built so that a service of Windows can follow without moving data. It goes on when the app is closed. On Windows an icon beside the clock shows it, opens the app and stops the server; on Linux there is none. Starting at login is off at first. A small helper (`Sources/ServerAgent`) starts and watches the server: on Linux it takes commands through a socket in the data folder, because in the sandbox of a Flatpak the app can't see processes from before it was closed, on Windows through a named pipe.
+- **The server** runs as the user who is signed in, built so that a service of Windows can follow without moving data. It goes on when the app is closed. On Windows an icon beside the clock shows it, opens the app and stops the server; on Linux there is none. Starting at login is off at first. On Windows its command needs backslashes, or Windows ignores it without a word. A small helper (`Sources/ServerAgent`) starts and watches the server: on Linux it takes commands through a socket in the data folder, because in the sandbox of a Flatpak the app can't see processes from before it was closed, on Windows through a named pipe.
 - **Files of the server:** characters that Windows doesn't allow are stored as others that stand for them. Shortcuts (`.lnk`) are never followed, since a client could upload one that points anywhere. Further folders are shared through links. Data of a server on another system is not imported.
 - **Dialogs of the server app** are those of the system (`Sources/CDialogs`), because its model waits for the answer.
 
@@ -69,8 +69,8 @@ The client finds newer versions through the releases of this repository.
 - The menu of a person closes when somebody comes or goes meanwhile.
 - On Linux a few pixels of a text that has moved can stay behind.
 - `Sources/Windows/ReservedPaths.swift` is a copy with one other line, for paths that begin with a drive.
-- Server on Windows: a folder can't be renamed while a file in it is open, and network folders (`\\server\share`) can't be shared. Not tried: a user without administrator rights, the question of the firewall, folders with very many files.
-- Server app: in a narrow window, the texts of the access rights wrap in the middle of words. Not tried: quitting with unsaved changes, keeping the computer awake and starting at login on a real desktop.
+- Server on Windows: a folder can't be renamed while a file in it is open, and network folders (`\\server\share`) can't be shared. The firewall asks about "wired" with a plain icon, only administrators can allow it, and the app doesn't notice when it is blocked. Another user of the computer can take the names of the events for the signals, so that stopping has no effect.
+- Server app: in a narrow window, the texts of the access rights wrap in the middle of words. Not tried: quitting with unsaved changes.
 
 ## Rules
 
