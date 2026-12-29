@@ -1,4 +1,6 @@
 /* Runs the server for the application, which can be closed meanwhile: wired-server-agent <data folder> <path of wired> [argument]...
+   When the user signs in, only with the data folder: the rest is in the file "autostart" there, as Windows then ignores longer
+   commands.
 
    The counterpart of linux.c with the same letters and answers, but over a named pipe. It shows the server beside the clock too. A
    program without a console can't return to the one that started it: it has started once it closes its standard error, and has
@@ -13,6 +15,8 @@
 
 #define LOCK_FILE			L"agent.lock"
 #define RESULT_FILE			L"agent.result"
+/* the path of wired and its arguments, a line for each */
+#define ARGUMENTS_FILE		L"autostart"
 /* the computer stays awake while this file exists */
 #define AWAKE_FILE			L"keep-awake"
 #define AWAKE_INTERVAL		2000
@@ -159,6 +163,32 @@ static void write_result(const char *text, DWORD number) {
 		fprintf(file, "%s %lu\n", text, number);
 		fclose(file);
 	}
+}
+
+static wchar_t ** read_arguments(void) {
+	static char		text[32768];
+	static wchar_t	wide[32768], *arguments[64];
+	FILE			*file = _wfopen(ARGUMENTS_FILE, L"rb");
+	size_t			count = 0;
+	wchar_t			*line, *next;
+
+	if(!file)
+		return NULL;
+
+	text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
+	fclose(file);
+
+	if(MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, wide, sizeof(wide) / sizeof(*wide)) == 0)
+		return NULL;
+
+	for(line = wide; count < sizeof(arguments) / sizeof(*arguments) - 1 && (next = wcschr(line, L'\n')); line = next + 1) {
+		*next = L'\0';
+		arguments[count++] = line;
+	}
+
+	SetLastError(ERROR_INVALID_DATA);
+
+	return count > 0 ? arguments : NULL;
 }
 
 /* As programs take the line apart: backslashes only count before a quote. */
@@ -364,12 +394,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, wchar_t *command_lin
 	WNDCLASSW		class = { .lpfnWndProc = handle_message, .hInstance = instance, .lpszClassName = L"WiredServerAgent" };
 	NOTIFYICONDATAW	icon = { .cbSize = sizeof(icon), .uID = ICON_ID };
 	int				count;
-	wchar_t			**arguments = CommandLineToArgvW(GetCommandLineW(), &count);
+	wchar_t			**arguments = CommandLineToArgvW(GetCommandLineW(), &count), **server_arguments;
 	HANDLE			lock, pipe, thread;
 	DWORD			result;
 	MSG				message;
 
-	if(!arguments || count < 3) {
+	if(!arguments || count < 2) {
 		SetLastError(ERROR_INVALID_PARAMETER);
 
 		return fail(L"wired-server-agent <data folder> <path of wired> [argument]...");
@@ -390,13 +420,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, wchar_t *command_lin
 		return fail(L"pipe");
 
 	DeleteFileW(RESULT_FILE);
-	wired_file_identity(arguments[2], program);
+	server_arguments = count > 2 ? arguments + 2 : read_arguments();
+
+	if(!server_arguments) {
+		write_result("start", GetLastError());
+
+		return fail(ARGUMENTS_FILE);
+	}
+
+	wired_file_identity(server_arguments[0], program);
 
 	/* the application goes on once the agent can be reached */
 	CloseHandle(GetStdHandle(STD_ERROR_HANDLE));
 	SetStdHandle(STD_ERROR_HANDLE, NULL);
 
-	if(!start_server(arguments + 2)) {
+	if(!start_server(server_arguments)) {
 		write_result("start", GetLastError());
 
 		return 1;
