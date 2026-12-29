@@ -16,7 +16,7 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 | `wired`, branch `libwired-windows` | v2.0-rc1 with the port and the pull requests 1 to 8. The submodule points to the branch `server-windows-review` of pull request 9, which has the fixes of the final review |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 8 are accepted by its author; the rest follows in small ones |
 
-**Next:** the four packages of preview 1 are built and were tried in new accounts, on Windows without administrator rights. They are in `local/` until somebody has used them; then the release.
+**Next:** the four packages of preview 1 are built and were tried in new accounts, on Windows without administrator rights. They are in `local/`. The user has approved those for Linux on 29 December; those for Windows are still being tried, then the release.
 
 ## Plan
 
