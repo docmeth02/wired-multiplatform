@@ -25,9 +25,10 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 | Version and packages | the version is only in `packages/Info.plist`, which lies beside the program on both systems. `windows-zip.sh` gives the program its icon and version. `linux-flatpak.sh` makes the Flatpak of 23 MB, in the runtime of GNOME 51, from a release build. In its sandbox it only gets the folder for downloads; all others go through the file dialog |
 | New versions | `UpdateNotice` asks GitHub for the releases once a day and tells about a newer one once; it can be turned off in the settings under Connections. `WIRED_RELEASES` is a list for tests |
 | Passwords | in the Credential Manager on Windows and the Secret Service on Linux (`Sources/CPasswords`), each with the server and login it belongs to, so that it never goes to another one. `WiredProbe passwords` checks it; on Windows only in the session of the desktop, since there is no Credential Manager through SSH |
-| `wired`, branch `libwired-windows` | v2.0-beta3, the port, and the fixes of pull requests 1 to 4, all merged. Pull request 5 is open |
+| `wired`, branch `libwired-windows` | v2.0-beta3, the port, and the fixes of pull requests 1 to 5, all merged |
+| Server on Windows | branch `server-windows` in `wired`, pull request 6 against `libwired-windows`, open. It builds, runs in the foreground, announces itself in the network, and passes the tests of the server and all of `libwired`, except those for the tracker, sanitizers and what Windows doesn't have. Signals are named events, names that Windows forbids are stored with characters that stand for them, and files get rights for the user alone. On a drive with exFAT it works without links, rights and a certificate of its own. Known limits: a folder can't be renamed while a file in it is open, and network folders (`\\server\share`) can't be shared. Not tried yet: a user without administrator rights, the question of the firewall, and folders with very many files |
 
-**Next:** the round of the user and their friend in step 12 of preview 1, which has begun, and the server beside it (see 3 below).
+**Next:** the round of the user and their friend in step 12 of preview 1, which has begun, and beside it the app for the server (see 3 below).
 
 ## Plan
 
@@ -56,14 +57,16 @@ Goal: the client on Windows and Linux. The server follows as a preview of its ow
 
    With this it does what the Mac app 2.0 does. Files and transfers were added on 28 December 2026. Accounts stay as in the trial.
 3. **Server preview 1** (the user's word of 28 December 2026): the server of the 2.0 beta, before the features of Wired 1.2. Two parts:
-   - `wired` on Windows. The port of `libwired` is a start, but leaves out what only servers need. To find out first: signals (they reload the settings and end the server), running in the background, rights of files and links in the shared folder, names that Windows doesn't allow, waiting for several sockets at once, and the server tests on Windows. On Linux it runs already.
+   - `wired` on Windows. The port of `libwired` is a start, but leaves out what only servers need. *Done*, see above; on Linux it runs already.
    - An app like Wired Server on the Mac, for both systems. Its views are SwiftUI, but its model is written in Objective-C and has to be written again.
    Decided with the user on 29 December 2026:
    - *Running:* as the user who is signed in, on both systems; built so that a service of Windows can follow without moving data. The server goes on when the app is closed. On Windows an icon beside the clock shows it, opens the app and stops the server; on Linux there is none. Starting at login is a switch, off at first. On Linux the app runs a server of its own, not the service of the package.
    - *Files:* characters that Windows doesn't allow are stored as others that stand for them and turned back for clients. Shared files are in the data folder at first, with a button that opens it. Shortcuts (`.lnk`) are never followed, since a client could upload one that points anywhere. Data of a server on another system is not imported yet, only described.
    - *Beyond the Mac app:* a switch that keeps the PC awake while the server runs, and a button that shares further folders through links.
+   - *How the app runs it:* a small helper program (`Sources/ServerAgent`) starts the server, watches it and goes on when the app is closed. On Windows it is also the icon beside the clock, so TepUI needs none. On Linux it takes commands through a socket in the data folder, because in the sandbox of a Flatpak the app can't see processes from before it was closed.
+   - *Sources:* the Swift model and most pages of `WiredServer` are used as they are; its Objective-C classes get counterparts with the same names in `Sources/Server`.
    - *Packages:* Wired Classic Server, a ZIP of its own, and a Flatpak that may use the home folder and attached drives. `trackerd` stays on Linux and the Mac.
-   - *Order:* the server with its tests on Windows first, then the app. The user and their friend get both together after the final review, nothing before. Changes to `wired` are pull requests against `libwired-windows`; those to TepUI go to its author in small batches without asking each time.
+   - *Order:* the server with its tests on Windows first, then the app. The user and their friend get both together after the final review, nothing before. DeepSeek reviews the server often, at least after every part. Changes to `wired` are pull requests against `libwired-windows`; those to TepUI go to its author in small batches without asking each time.
 4. **Preview 2 of the client:** Wired 1.2 (rfc4), once the sources of the 2.1 beta are there: move the submodule to them, add boards, stored history, pictures and formatting. Then the MVP is complete. Accounts and other administration follow.
 
 **Stop rule:** if TepUI fails on Windows, first extend it in our fork or write the transcript as a native WinUI view inside it. If the goals are still not met, the project stops. There is no fixed limit.
@@ -142,6 +145,7 @@ On the Windows test machine, from the Mac; `local/windows` has its address. The 
 ```sh
 scripts/windows-libwired.sh libwired libwired-tests && scripts/windows-tests.sh
 scripts/windows-swift.sh --product WiredProbe
+scripts/windows-server.sh                        # the server, in C:\b\server-build
 scripts/windows-probe.sh <build folder of wired>
 TEPUI=C:/tepui/src SCRATCH=C:/b/ww scripts/windows-swift.sh --product WiredWindow
 WIRED_LINES=1000 WIRED_ACTIONS=scripts/chat-actions.ps1 scripts/windows-window.sh <build folder of wired> <folder for images> Chat

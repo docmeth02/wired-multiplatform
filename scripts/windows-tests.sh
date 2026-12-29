@@ -4,7 +4,7 @@
 cd /c/b/wired-build || exit 1
 [ -x libwired/test/libwired-tests.exe ] || { echo "the tests are not built"; exit 1; }
 export PATH=/c/b/wired-build/libwired:$PATH
-ctest -j 4 --timeout 20 --output-on-failure "$@" > /c/b/ctest.log 2>&1
+ctest -j 4 -E '^(integration|client|wired-parts)$' --timeout 20 --output-on-failure "$@" > /c/b/ctest.log 2>&1
 echo "ctest: $?"
 grep -A60 'tests passed' /c/b/ctest.log
 P
