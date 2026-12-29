@@ -1,4 +1,4 @@
-// Decodes pictures of other users with the decoders of the system, and only small ones in the usual formats. Included by Swift.
+// Decodes pictures with the decoders of the system. Those of others must have a usual format. Included by Swift.
 
 #ifndef WIRED_PICTURES_H
 #define WIRED_PICTURES_H
@@ -112,7 +112,7 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 	UINT width = 0, height = 0;
 	HRESULT started;
 
-	if(!wired_picture_is_usual(bytes, length) || length > 0x7FFFFFFF)
+	if((!encodes && !wired_picture_is_usual(bytes, length)) || length > 0x7FFFFFFF)
 		return result;
 
 	// This thread may have been set up in the other way already, which is fine.
@@ -223,7 +223,7 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 	GdkPixbufLoader *loader;
 	bool read;
 
-	if(!wired_picture_is_usual(bytes, length))
+	if(!encodes && !wired_picture_is_usual(bytes, length))
 		return result;
 
 	loader = gdk_pixbuf_loader_new();

@@ -110,12 +110,13 @@ struct PreviewView: View {
 	}
 }
 
-extension PreviewKind {
+extension RemoteFile {
 	/// There is nothing here yet that reads the others.
-	var canBeShown: Bool {
-		switch self {
-		case .text, .dosText, .image: true
-		case .richText, .document: false
+	var canBePreviewed: Bool {
+		switch PreviewKind(self) {
+		case .text, .dosText: true
+		case .image: !["heic", "webp"].contains(fileExtension)
+		case .richText, .document, nil: false
 		}
 	}
 }

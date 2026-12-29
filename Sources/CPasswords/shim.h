@@ -140,13 +140,27 @@ static inline bool wired_passwords_failed(GError *error, char **reason) {
 	return true;
 }
 
+/// Whether there is a password that the user did not unlock. This is no error for the library.
+static inline bool wired_passwords_is_locked(const char *service, const char *name) {
+	GList *items = secret_password_search_sync(wired_passwords_schema(), SECRET_SEARCH_ALL, NULL, NULL, "service", service, "bookmark", name, NULL);
+	bool result = items != NULL;
+
+	g_list_free_full(items, g_object_unref);
+
+	return result;
+}
+
 static inline char *wired_passwords_read(const char *service, const char *name, char **reason) {
 	GError *error = NULL;
 	char *found = secret_password_lookup_sync(wired_passwords_schema(), NULL, &error, "service", service, "bookmark", name, NULL);
 	char *secret = NULL;
 
-	if(!wired_passwords_failed(error, reason) && found)
-		secret = strdup(found);
+	if(!wired_passwords_failed(error, reason)) {
+		if(found)
+			secret = strdup(found);
+		else if(wired_passwords_is_locked(service, name))
+			*reason = strdup("");
+	}
 
 	secret_password_free(found);
 
@@ -176,8 +190,10 @@ static inline bool wired_passwords_remove(const char *service, const char *name,
 	if(!secret) {
 		if(wired_passwords_has_no_store(error))
 			g_clear_error(&error);
+		else if(!error && wired_passwords_is_locked(service, name))
+			*reason = strdup("");
 
-		return !wired_passwords_failed(error, reason);
+		return !wired_passwords_failed(error, reason) && !*reason;
 	}
 
 	secret_password_free(secret);

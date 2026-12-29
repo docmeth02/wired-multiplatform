@@ -57,3 +57,14 @@ if ($window) {
 	ClickOn (Named 'Remove', 'Entfernen'); Shoot 'removed'
 	"bookmarks after removing one: $(Rows)"
 }
+# Another folder for downloads.
+if ($window) {
+	New-Item -ItemType Directory -Force 'C:\b\chosen folder' | Out-Null
+	ClickOn $items[4]
+	ClickOn ($window.FindAll('Descendants', $buttonType) | Where-Object { $_.Current.Name -match '^(Choose|Auswählen)' } | Select-Object -First 1); Start-Sleep -Seconds 2
+	if ([Windows3]::GetForegroundWindow() -eq $settings) { 'No dialog for the folder.' }
+	Shoot 'dialog'
+	[Windows.Forms.SendKeys]::SendWait('C:\b\chosen folder{ENTER}'); Start-Sleep -Seconds 2
+	if ([Windows3]::GetForegroundWindow() -ne $settings) { [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 2 }
+	Shoot 'folder'
+}

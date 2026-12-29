@@ -65,7 +65,6 @@ extension URL {
 			?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config")
 	}
 
-	static var cachesDirectory: URL { FileManager.default.homeDirectoryForCurrentUser.appending(path: ".cache") }
 	/// It has another name in other languages.
 	static var downloadsDirectory: URL { FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] }
 }

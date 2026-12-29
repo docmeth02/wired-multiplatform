@@ -41,9 +41,11 @@ final class WindowModel {
 	let updates: Updates
 	private let presenter = SystemEventPresenter()
 
+	/// Tests have settings of their own.
+	private static let testID = ProcessInfo.processInfo.environment["WIRED_ID"]
+
 	init() {
-		// Tests have settings of their own.
-		let id = ProcessInfo.processInfo.environment["WIRED_ID"] ?? "wired-window"
+		let id = Self.testID ?? "wired-window"
 
 		let defaults = UserDefaults(suiteName: id)!
 
@@ -54,7 +56,8 @@ final class WindowModel {
 	}
 
 	func start() async {
-		if let start = StartConnection.given {
+		// This changes the profile.
+		if Self.testID != nil, let start = StartConnection.given {
 			await connect(to: start)
 		} else {
 			await app.connectAtStart()

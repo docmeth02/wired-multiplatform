@@ -45,7 +45,7 @@ struct InputField: View {
 	}
 
 	private var limitedText: Binding<String> {
-		Binding { text } set: { text = $0.count > characterLimit ? String($0.prefix(characterLimit)) : $0 }
+		Binding { text } set: { text = $0.limited(to: characterLimit, after: text) }
 	}
 
 	private func receive(_ press: KeyPress) -> KeyPress.Result {

@@ -21,8 +21,8 @@ use() {
 	sleep 0.7
 	local arguments=("$address" admin secret "$page")
 	[ "$page" = Start ] && arguments=()
-	# The settings belong to the identifier, so that a window doesn't change those of the others.
-	DISPLAY="$display" WIRED_ID="wired-$name" WIRED_LINES=$lines WIRED_PICTURE="$source/../tests/pictures/avatar.png" dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null 2>&1; exec "$@"' - \
+	# The settings belong to the identifier, so that a window doesn't change those of the others, unless it is to continue with them.
+	DISPLAY="$display" WIRED_ID="wired-${settings:-$name}" WIRED_LINES=$lines WIRED_PICTURE="$source/../tests/pictures/avatar.png" dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null 2>&1; exec "$@"' - \
 		"$window" "${arguments[@]}" > "$images/$name.log" 2>&1 &
 	sleep 9
 	local process; process=$(pgrep -f "^$window${arguments[*]:+ ${arguments[*]}}\$" | while read -r id; do grep -qz "WIRED_LINES=$lines\$" /proc/$id/environ && grep -qz "DISPLAY=$display\$" /proc/$id/environ && echo "$id"; done | head -1)
@@ -64,9 +64,10 @@ for _ in $(seq 50); do [ -s "$folder/releases.port" ] && break; sleep 0.1; done
 export WIRED_RELEASES="http://127.0.0.1:$(grep -o 'port [0-9]*' "$folder/releases.port" | cut -d' ' -f2)/list"
 use 136 update Start 0 "sleep 1" & second=$!
 use 137 settings-connections Start 0 "sleep 1" "key Escape" "mousemove 98 610 click 1" "sleep 1" "mousemove 98 154 click 1" & third=$!
-use 135 chat-found Chat 60 "key ctrl+f" "type --delay 40 'line 4'" "sleep 1" "key Return" "key Return" "sleep 1" & first=$!
-wait $first $second $third
+wait $second $third
 kill $releases; rm "$(dirname "$window")/Info.plist"; unset WIRED_RELEASES
+use 135 chat-found Chat 60 "key ctrl+f" "type --delay 40 'line 4'" "sleep 1" "key Return" "key Return" "sleep 1" & first=$!
+wait $first
 use 95 chat-typed Chat 0 "mousemove 520 612 click 1" "type --delay 40 'Hallo aus Linux <b>fett</b> & <span foreground=\"red\">rot</span>'" "key Return" & first=$!
 use 96 disconnect Chat 0 "mousemove 205 127 click 1" & second=$!
 use 97 collapsed Files 0 "mousemove 40 127 click 1" & third=$!
@@ -77,7 +78,7 @@ use 99 bookmark-saved Start 0 "mousemove 599 322 click 1" "type --delay 40 '$add
 use 100 account-open Accounts 0 "mousemove 330 130 click 1" & third=$!
 wait $first $second $third
 # With the password that the one before has saved.
-use 101 bookmark-opened Start 0 "mousemove 110 127 click 1" "mousemove 396 403 click 1" & first=$!
+settings=bookmark-saved use 101 bookmark-opened Start 0 "mousemove 110 127 click 1" "mousemove 396 403 click 1" & first=$!
 use 102 chat-1000 Chat 1000 "mousemove 520 300 click 4 click 4 click 4 click 4 click 4" & second=$!
 # The Escape key answers with no, and the question can come again.
 use 103 quit Chat 0 "mousemove 918 27 click 1" "key Escape" "mousemove 918 27 click 1" & third=$!
@@ -108,9 +109,15 @@ wait $first $second $third
 kill $other
 # The first opens the settings, and the arrow keys go through its pages.
 use 116 settings-chat Start 0 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down" & first=$!
-use 117 settings-notifications Start 0 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down Down" & second=$!
-use 118 menu Chat 0 "mousemove 228 28 click 1" "sleep 1" "key Down Down Down Right" & third=$!
-wait $first $second $third
+use 117 settings-notifications Start 0 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down Down Down" & second=$!
+use 118 menu Chat 0 "mousemove 228 28 click 1" "sleep 1" "key Down Down Down" "key Right" "sleep 1" & third=$!
+use 142 menu-mouse Chat 0 "mousemove 228 28 click 1" "sleep 1" "mousemove 210 224 click 1" "sleep 1" & fourth=$!
+wait $first $second $third $fourth
+# The settings of files, and a choice in them.
+use 138 settings-files Start 0 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down Down" "sleep 1" "mousemove 697 232 click 1" & first=$!
+# A text of the greatest length keeps its end when something is typed at its beginning, and the cursor stays there.
+use 139 chat-full Chat 0 "mousemove 520 612 click 1" "type --delay 1 '$(printf 'full %.0s' $(seq 819))X'" "sleep 1" "key ctrl+Home" "type --delay 60 'abc'" "key ctrl+End" "sleep 1" & second=$!
+wait $first $second
 use 119 menu-key Chat 0 "mousemove 520 612 click 1" "type --delay 40 'still here'" "key ctrl+n" & first=$!
 # The font is chosen in the settings, over a chat that shows it at once.
 use 120 chat-font Chat 5 "mousemove 98 610 click 1" "sleep 1" "key Down Down Down" "mousemove 700 142 click 1" "sleep 1" "mousemove 700 400 click 1" "sleep 1" "mousemove 772 33 click 1" "sleep 1" & second=$!

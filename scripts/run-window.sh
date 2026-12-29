@@ -18,7 +18,7 @@ for page in Start Chat Messages News Files Accounts; do
 		sleep 0.7
 		arguments=("127.0.0.1:$(head -1 "$folder/port")" admin secret "$page")
 		[ "$page" = Start ] && arguments=()
-		DISPLAY=":$number" dbus-run-session -- timeout 25 "$2" "${arguments[@]}" > "$3/$page.log" 2>&1 & window=$!
+		DISPLAY=":$number" WIRED_ID="wired-$page" dbus-run-session -- timeout 25 "$2" "${arguments[@]}" > "$3/$page.log" 2>&1 & window=$!
 		sleep 9
 		DISPLAY=":$number" import -window root "$3/$page.png"
 		kill $window $screen 2> /dev/null

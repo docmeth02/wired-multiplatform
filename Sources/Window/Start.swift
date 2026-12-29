@@ -37,7 +37,11 @@ private func writeErrorsToFile() {
 
 	var stream: UnsafeMutablePointer<FILE>?
 
-	guard freopen_s(&stream, file.path, "w", __acrt_iob_func(2)) == 0 else { return }
+	let result = withWidePath(file.path) { path in
+		"w".withCString(encodedAs: UTF16.self) { _wfreopen_s(&stream, path, $0, __acrt_iob_func(2)) }
+	}
+
+	guard result == 0 else { return }
 
 	setvbuf(__acrt_iob_func(2), nil, _IONBF, 0)
 	SetStdHandle(STD_ERROR_HANDLE, HANDLE(bitPattern: _get_osfhandle(_fileno(__acrt_iob_func(2)))))

@@ -24,7 +24,13 @@ final class Socket: Sendable {
 	private static let connectTimeout: TimeInterval = 30
 	private static let writeTimeout: TimeInterval = 5
 	private static let wired2Port = 4871
-	static let start: Void = wi_initialize()
+	static let start: Void = {
+		#if os(Linux)
+		// Writing to a connection that the server has closed would end the program.
+		signal(SIGPIPE, SIG_IGN)
+		#endif
+		wi_initialize()
+	}()
 
 	// TepUI's lock has no init(uncheckedState:).
 	private nonisolated(unsafe) let state = OSAllocatedUnfairLock(initialState: State())
@@ -68,7 +74,9 @@ final class Socket: Sendable {
 	private func open(_ address: ServerAddress) throws(LinkError) -> OpaquePointer {
 		let host = wi_host_with_string(wi_string_with_cstring(address.host))
 
-		guard let resolved = wi_host_address(host) else { throw .notConnected(Self.lastError()) }
+		guard let resolved = wi_host_address(host) else {
+			throw .notConnected(String(localized: "There is no server with this name, or the network is not available."))
+		}
 
 		wi_address_set_port(resolved, wi_uinteger_t(address.port))
 
@@ -80,9 +88,23 @@ final class Socket: Sendable {
 
 		wi_socket_set_interactive(socket, 1)
 
-		guard wi_socket_connect(socket, Self.connectTimeout) != 0 else { throw .notConnected(Self.lastError()) }
+		guard wi_socket_connect(socket, Self.connectTimeout) != 0 else {
+			let reason = Self.lastError()
+			let wasRefused = wi_error_domain() == WI_ERROR_DOMAIN_ERRNO && Int32(wi_error_code()) == ECONNREFUSED
+
+			throw wasRefused && isWired2Server(resolved) ? .wired2Server : .notConnected(reason)
+		}
 
 		return socket
+	}
+
+	/// Whether something listens on the port of Wired 2.0, on a computer that has no Wired 1.x server.
+	private func isWired2Server(_ address: OpaquePointer) -> Bool {
+		wi_address_set_port(address, wi_uinteger_t(Self.wired2Port))
+
+		guard let socket = wi_socket_init_with_address(wi_socket_alloc(), address, WI_SOCKET_TCP), use(socket) else { return false }
+
+		return wi_socket_connect(socket, 5) != 0
 	}
 
 	private func use(_ socket: OpaquePointer) -> Bool {
@@ -138,8 +160,24 @@ final class Socket: Sendable {
 		string.flatMap { wi_string_cstring($0) }.map { String(cString: $0) } ?? ""
 	}
 
+	/// The last error of libwired, whose own messages are only in English. They are added where nothing else says what is wrong.
 	private static func lastError() -> String {
-		string(wi_error_string())
+		let message = string(wi_error_string()).printableLine
+
+		return switch (wi_error_domain(), Int32(wi_error_code())) {
+		case (WI_ERROR_DOMAIN_ERRNO, ECONNREFUSED):
+			String(localized: "The server refused the connection. Perhaps it is not running, or uses another port.")
+		case (WI_ERROR_DOMAIN_ERRNO, ETIMEDOUT):
+			String(localized: "The server did not answer in time.")
+		case (WI_ERROR_DOMAIN_ERRNO, EHOSTUNREACH), (WI_ERROR_DOMAIN_ERRNO, ENETUNREACH), (WI_ERROR_DOMAIN_ERRNO, ENETDOWN):
+			String(localized: "The server can't be reached from this network.")
+		case (WI_ERROR_DOMAIN_ERRNO, ECONNRESET), (WI_ERROR_DOMAIN_ERRNO, EPIPE), (WI_ERROR_DOMAIN_ERRNO, ECONNABORTED):
+			String(localized: "The server has unexpectedly disconnected.")
+		case (WI_ERROR_DOMAIN_OPENSSL, _), (WI_ERROR_DOMAIN_OPENSSL_SSL, _):
+			String(localized: "The encryption of the connection failed (\(message)).")
+		default:
+			String(localized: "An unexpected error occurred (\(message)).")
+		}
 	}
 }
 

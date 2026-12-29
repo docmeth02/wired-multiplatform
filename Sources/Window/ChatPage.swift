@@ -50,7 +50,7 @@ struct ChatView: View {
 			}
 		}
 		.fileExporter(isPresented: Binding { savedChat != nil } set: { if !$0 { savedChat = nil } }, document: savedChat,
-			contentType: savedChat?.type ?? .plainText, defaultFilename: session.name) { result in
+			contentType: savedChat?.type ?? .plainText, defaultFilename: savedName) { result in
 			if case .failure(let error) = result {
 				failure = error.localizedDescription
 			}
@@ -58,6 +58,13 @@ struct ChatView: View {
 		.alert(failure ?? "", isPresented: Binding { failure != nil } set: { if !$0 { failure = nil } }) {
 			Button("OK") {}
 		}
+	}
+
+	/// The server may have chosen its name, which must not become a path. A name with a dot would get no extension.
+	private var savedName: String {
+		let name = String(session.name.printableLine.map { "<>:\"/\\|?*~".contains($0) ? "-" : $0 }.drop { $0 == "." || $0 == " " })
+
+		return (name.isEmpty ? "Chat" : name) + (savedChat?.type == .rtf ? ".rtf" : ".txt")
 	}
 
 	@ViewBuilder

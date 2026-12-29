@@ -21,5 +21,7 @@ version=$(sed -n '/CFBundleShortVersionString/{n;s/.*<string>\(.*\)<.*/\1/p;}' p
 cp packages/$id.* "$folder/app/"
 sed -i "s/@VERSION@/$version/; s/@DATE@/$(date -u +%F)/" "$folder/app/$id.metainfo.xml"
 flatpak-builder --force-clean --user --disable-rofiles-fuse --state-dir="$folder/state" --repo="$folder/repo" "$folder/build" "$folder/app/$id.yml"
+# The other libraries have to be in the runtime with the same names.
+if flatpak-builder --run "$folder/build" "$folder/app/$id.yml" ldd -r /app/bin/wired-classic 2>&1 | grep -E 'not found|undefined'; then exit 1; fi
 flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo "$folder/repo" "$file" $id
 ls -lh "$file"

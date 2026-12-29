@@ -40,6 +40,8 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 	func applicationWillTerminate(_ notification: Notification) {
 		model.app.settings.statistics.saveNow()
 		model.app.removePreviews()
+		// Foundation only writes them when it is told to, also those of a suite.
+		UserDefaults.standard.synchronize()
 	}
 
 	func applicationShouldTerminate(_ application: NSApplication) -> NSApplication.TerminateReply {

@@ -38,7 +38,8 @@ let unused = others(in: "wired", than: ["WiredMac"])
 
 #if os(Windows)
 let system = "Sources/Windows"
-let systemOnly = ["Sources/Linux", "wired/WiredMac/Model/ShellCommand.swift", "wired/WiredMac/Files/DownloadLocation.swift"]
+let systemOnly = ["Sources/Linux", "wired/WiredMac/Model/ShellCommand.swift", "wired/WiredMac/Files/DownloadLocation.swift",
+	"wired/WiredMac/Model/ReservedPaths.swift"]
 let headers: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-Iwired/libwired/windows"])]
 // Everything else is in the DLL.
 let libraryNames = ["wired", "advapi32", "ole32", "shell32", "windowscodecs"]

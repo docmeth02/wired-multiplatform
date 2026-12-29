@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 @testable import WiredCore
 
@@ -168,6 +169,106 @@ func checkPaths() throws {
 	try manager.createSymbolicLink(at: downloads.appending(path: "linked.txt"), withDestinationURL: outside.appending(path: "new.txt"))
 	check("no file is opened behind a link", !opens("link/a.txt") && !opens("linked.txt") && opens("own.txt"))
 	check("nothing is behind the links", names(in: outside).isEmpty)
+
+	// Somebody else puts a link in the place of a folder while files are opened in it.
+	let place = downloads.appending(path: "swapped"), aside = downloads.appending(path: "aside")
+	let isDone = Mutex(false)
+	let swapping = Thread {
+		while !isDone.withLock(\.self) {
+			guard (try? FileManager.default.moveItem(at: place, to: aside)) != nil else { continue }
+
+			try? FileManager.default.createSymbolicLink(at: place, withDestinationURL: outside)
+			Thread.sleep(forTimeInterval: 0.0002)
+			try? FileManager.default.removeItem(at: place)
+
+			while (try? FileManager.default.moveItem(at: aside, to: place)) == nil {}
+			Thread.sleep(forTimeInterval: 0.001)
+		}
+	}
+
+	try manager.createDirectory(at: place, withIntermediateDirectories: true)
+	swapping.start()
+
+	let deadline = ContinuousClock.now + .seconds(5)
+	var opened = 0, refused = 0
+
+	while ContinuousClock.now < deadline {
+		if opens("swapped/file.txt") { opened += 1 } else { refused += 1 }
+	}
+
+	isDone.withLock { $0 = true }
+	check("a link that comes in between is not followed either (\(opened) opened, \(refused) refused)", opened > 0 && refused > 0 && names(in: outside).isEmpty)
+}
+
+/// Two transfers must never use the same file.
+@MainActor
+func checkReservedPaths() throws {
+	func transfer() throws -> Transfer {
+		Transfer(download: try RemoteFile(Fields(["/shared/a.txt", "0", "1", "", ""].joined(separator: "\u{1C}"))))
+	}
+
+	let paths = ReservedPaths(), folder = FileManager.default.temporaryDirectory
+	let first = try transfer(), second = try transfer(), third = try transfer()
+
+	guard paths.reserve(folder.appending(path: "a.txt"), for: first), !paths.reserve(folder.appending(path: "a.txt"), for: second),
+		!paths.reserve(folder.appending(path: "A.TXT"), for: second), !paths.reserve(folder, for: second),
+		paths.reserve(folder.appending(path: "below"), for: second), !paths.reserve(folder.appending(path: "below/b.txt"), for: third) else {
+		fatalError("a path was reserved twice")
+	}
+
+	paths.release(first)
+
+	guard paths.reserve(folder.appending(path: "a.txt"), for: third) else { fatalError("a path stays reserved") }
+
+	print("ok   no path is reserved twice")
+}
+
+/// The system may take names for the same that are different for Swift.
+func checkPartialNames() throws {
+	let manager = FileManager.default
+	let folder = try manager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: manager.temporaryDirectory, create: true)
+
+	defer { try? manager.removeItem(at: folder) }
+
+	for name in ["x.WiredTransfer", "x.wiredtransfer", "x.W\u{131}redTransfer", "x.W\u{130}redTransfer", "x.WiredTran\u{17F}fer", "x.\u{FF37}iredTransfer"] {
+		let partial = folder.appending(path: "x.WiredTransfer")
+
+		try Data("part".utf8).write(to: partial)
+
+		let isSame = (try? Data(contentsOf: folder.appending(path: name))) == Data("part".utf8)
+
+		guard !isSame || DownloadLocation.isPartialName(name) else { fatalError("\(name) is a partial file for the system") }
+	}
+
+	print("ok   no other name is that of a partial file")
+}
+
+/// Why no connection comes about: a port where nothing listens, a name that doesn't exist, and a server without TLS.
+func checkErrors() async {
+	for address in ["127.0.0.1:1", "nobody.invalid:2000", CommandLine.arguments.dropFirst(2).first ?? "127.0.0.1:2"] {
+		do throws(LinkError) {
+			_ = try Socket().connect(to: ServerAddress(address)!)
+			print("     \(address): connected")
+		} catch {
+			print("     \(address): \(error.errorDescription ?? "") – \(error.failureReason ?? "")")
+		}
+	}
+}
+
+func checkLimit() {
+	func limit(_ new: String, after old: String, _ expected: String) {
+		guard new.limited(to: 5, after: old) == expected else { fatalError("\(old) to \(new): \(new.limited(to: 5, after: old))") }
+	}
+
+	limit("abc", after: "ab", "abc")
+	limit("xabcde", after: "abcde", "abcde")
+	limit("abXYZc", after: "abc", "abXYc")
+	limit("abcdefg", after: "", "abcde")
+	limit("aaaaaa", after: "aaaaa", "aaaaa")
+	limit("1234", after: "123456789", "1234")
+	limit("12345678", after: "123456789", "12345")
+	limit("a👨‍👩‍👧👨‍👩‍👧bcd", after: "a👨‍👩‍👧bcd", "a👨‍👩‍👧bcd")
+	print("ok   a text that gets too long keeps what was there")
 }
 
 /// Two users on a real server, through the model of Wired Client: WiredProbe <host:port>
@@ -283,7 +384,12 @@ if CommandLine.arguments.dropFirst().first == "passwords" {
 } else if CommandLine.arguments.dropFirst().first == "network" {
 	try await checkNetwork()
 } else if CommandLine.arguments.dropFirst().first == "paths" {
+	checkLimit()
+	try checkReservedPaths()
+	try checkPartialNames()
 	try checkPaths()
+} else if CommandLine.arguments.dropFirst().first == "errors" {
+	await checkErrors()
 } else if CommandLine.arguments.dropFirst().first == "pictures" {
 	await checkPictures(in: URL(fileURLWithPath: CommandLine.arguments.dropFirst(2).first ?? "tests/pictures"))
 } else {

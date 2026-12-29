@@ -3,7 +3,7 @@ import SwiftUI
 /// The counterpart of Views/SettingsView.swift, with the pages that this application has something for.
 struct SettingsView: View {
 	enum Page: CaseIterable, Identifiable {
-		case profile, bookmarks, connections, chat, notifications
+		case profile, bookmarks, connections, chat, files, notifications
 
 		var id: Self { self }
 
@@ -13,6 +13,7 @@ struct SettingsView: View {
 			case .bookmarks: "Bookmarks"
 			case .connections: "Connections"
 			case .chat: "Chat"
+			case .files: "Files"
 			case .notifications: "Notifications"
 			}
 		}
@@ -23,6 +24,7 @@ struct SettingsView: View {
 			case .bookmarks: "bookmark"
 			case .connections: "cable.connector"
 			case .chat: "bubble.left"
+			case .files: "folder"
 			case .notifications: "bell"
 			}
 		}
@@ -68,6 +70,7 @@ struct SettingsView: View {
 		case .bookmarks: BookmarkSettings(model: model, settings: model.settings)
 		case .connections: ConnectionSettings(settings: model.settings, updates: updates)
 		case .chat: ChatSettings(settings: model.settings)
+		case .files: FileSettings(settings: model.settings)
 		case .notifications: EventSettings(settings: model.settings)
 		}
 	}
@@ -123,6 +126,49 @@ private struct ProfileSettings: View {
 			}
 		}
 		.alert("The picture can't be read", isPresented: $isUnreadable) {}
+	}
+}
+
+private struct FileSettings: View {
+	@Bindable var settings: Settings
+
+	@State private var choosesFolder = false
+
+	var body: some View {
+		Form {
+			Section {
+				LabeledContent("Download folder") {
+					HStack {
+						Text(verbatim: settings.downloadFolder.shownPath)
+							.lineLimit(1)
+							.truncationMode(.middle)
+							.help(settings.downloadFolder.shownPath)
+						Button("Choose…") { choosesFolder = true }
+					}
+				}
+			}
+
+			Section {
+				SettingsToggle("Load one file after the other", isOn: $settings.queuesTransfers)
+				SettingsToggle("Remove finished transfers from the list", isOn: $settings.removesFinishedTransfers)
+			}
+		}
+		.fileImporter(isPresented: $choosesFolder, allowedContentTypes: [.folder]) { result in
+			if let url = try? result.get() {
+				settings.downloadFolder = url
+			}
+		}
+	}
+}
+
+private extension URL {
+	/// In the sandbox of a Flatpak a chosen folder has another place, which tells the user nothing but its name.
+	var shownPath: String {
+		#if os(Windows)
+		path.replacing("/", with: "\\")
+		#else
+		path.hasPrefix("/run/user/") ? lastPathComponent : path
+		#endif
 	}
 }
 

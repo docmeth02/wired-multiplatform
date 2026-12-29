@@ -125,17 +125,63 @@ private func openedForInformation(_ path: String) -> HANDLE? {
 	return handle
 }
 
-/// Whether one of the folders on the way to a path is a link, or what is there itself.
-private func hasLink(_ path: String) -> Bool {
-	var rest = path.replacing("\\", with: "/")[...]
+/// Whether something that is open is a link. Files that are only in the cloud are reparse points as well, but no links.
+private func isLink(_ handle: HANDLE) -> Bool {
+	var information = FILE_ATTRIBUTE_TAG_INFO()
 
-	while rest.split(separator: "/").count > 1 {
-		if isLink(String(rest)) { return true }
+	return GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &information, DWORD(MemoryLayout<FILE_ATTRIBUTE_TAG_INFO>.size))
+		&& information.FileAttributes & DWORD(FILE_ATTRIBUTE_REPARSE_POINT) != 0 && [0xA000_000C, 0xA000_0003].contains(information.ReparseTag)
+}
 
-		rest = rest[..<(rest.lastIndex(of: "/") ?? rest.startIndex)]
+/// Opens a folder so that nobody can rename or remove it, or put a link in its place.
+private func hold(_ folder: String) -> HANDLE? {
+	func open(_ access: Int32) -> HANDLE? {
+		let handle = withWidePath(folder) {
+			CreateFileW($0, DWORD(access), DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE), nil, DWORD(OPEN_EXISTING),
+				DWORD(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT), nil)
+		}
+
+		return handle == INVALID_HANDLE_VALUE ? nil : handle
 	}
 
-	return false
+	for _ in 0..<20 {
+		if let handle = open(FILE_LIST_DIRECTORY) { return handle }
+
+		switch Int32(GetLastError()) {
+		// Somebody is renaming or removing it.
+		case ERROR_SHARING_VIOLATION: Sleep(5)
+		// A folder that the user may not list can only be looked at. It belongs to somebody with more rights.
+		case ERROR_ACCESS_DENIED: return open(FILE_READ_ATTRIBUTES)
+		default: return nil
+		}
+	}
+
+	return nil
+}
+
+/// Holds all folders on the way to a path, from the first to the last. Returns `nil` and sets the error if one is a link or missing.
+private func holdFolders(of path: String) -> [HANDLE]? {
+	let path = path.replacing("\\", with: "/")
+	var handles: [HANDLE] = []
+
+	// The drive or the server comes first, which is no folder.
+	for end in path.indices where path[end] == "/" && path[..<end].drop(while: { $0 == "/" }).contains("/") {
+		if let handle = hold(String(path[..<end])) {
+			handles.append(handle)
+
+			if !isLink(handle) { continue }
+
+			_set_errno(ELOOP)
+		} else {
+			setError()
+		}
+
+		handles.forEach { CloseHandle($0) }
+
+		return nil
+	}
+
+	return handles
 }
 
 /// Files that are only in the cloud are reparse points as well, but no links.
@@ -158,21 +204,29 @@ private func isLink(_ path: String) -> Bool {
 func open(_ path: String, _ flags: Int32, _ mode: Int32) -> Int32 { openFile(path, flags) }
 
 private func openFile(_ path: String, _ flags: Int32) -> Int32 {
-	if flags & O_NOFOLLOW_ANY != 0, hasLink(path) {
-		_set_errno(ELOOP)
+	let refusesLinks = flags & O_NOFOLLOW_ANY != 0
 
-		return -1
-	}
+	guard let folders = refusesLinks ? holdFolders(of: path) : [] else { return -1 }
+
+	defer { folders.forEach { CloseHandle($0) } }
 
 	let access = flags & O_RDWR != 0 ? GENERIC_READ | DWORD(GENERIC_WRITE) : flags & O_WRONLY != 0 ? DWORD(GENERIC_WRITE) : GENERIC_READ
 	let creation = flags & O_CREAT == 0 ? OPEN_EXISTING : flags & O_EXCL != 0 ? CREATE_NEW : OPEN_ALWAYS
 	// Unlike those of the C library, these files can get another name while they are open.
 	let handle = withWidePath(path) {
-		CreateFileW($0, access, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE), nil, DWORD(creation), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+		CreateFileW($0, access, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE), nil, DWORD(creation),
+			DWORD(FILE_ATTRIBUTE_NORMAL) | (refusesLinks ? DWORD(FILE_FLAG_OPEN_REPARSE_POINT) : 0), nil)
 	}
 
 	guard let handle, handle != INVALID_HANDLE_VALUE else {
 		setError()
+
+		return -1
+	}
+
+	if refusesLinks, isLink(handle) {
+		CloseHandle(handle)
+		_set_errno(ELOOP)
 
 		return -1
 	}
@@ -271,6 +325,5 @@ extension URL {
 	static var settingsFolder: URL {
 		FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 	}
-	static var cachesDirectory: URL { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0] }
 	static var downloadsDirectory: URL { FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] }
 }

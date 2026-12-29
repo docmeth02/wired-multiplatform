@@ -47,7 +47,7 @@ struct FileActions {
 	}
 
 	func canPreview(_ files: [RemoteFile]) -> Bool {
-		files.count == 1 && canDownload(files) && PreviewKind(files[0])?.canBeShown == true
+		files.count == 1 && canDownload(files) && files[0].canBePreviewed
 	}
 
 	func preview(_ files: [RemoteFile]) {
@@ -110,7 +110,7 @@ struct FileActions {
 			items[0].insert(Item(title: String(localized: "Open")) { open(files[0]) }, at: 0)
 		}
 
-		if files.count == 1, PreviewKind(files[0])?.canBeShown == true {
+		if files.count == 1, files[0].canBePreviewed {
 			items[0].append(Item(title: String(localized: "Preview"), isEnabled: canPreview(files)) { preview(files) })
 		}
 

@@ -68,7 +68,7 @@ struct Keychain: PasswordStore {
 		}
 	}
 
-	/// The functions set a reason if they fail.
+	/// The functions set a reason if they fail, which is empty if there is nothing to add.
 	private func call<Result>(_ function: (inout UnsafeMutablePointer<CChar>?) -> Result) throws -> Result {
 		var reason: UnsafeMutablePointer<CChar>?
 		let result = function(&reason)
@@ -77,6 +77,8 @@ struct Keychain: PasswordStore {
 
 		defer { free(reason) }
 
-		throw KeychainError(failureReason: String(cString: reason).trimmingCharacters(in: .whitespacesAndNewlines))
+		let text = String(cString: reason).trimmingCharacters(in: .whitespacesAndNewlines)
+
+		throw KeychainError(failureReason: text.isEmpty ? nil : text)
 	}
 }
