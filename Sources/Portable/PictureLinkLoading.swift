@@ -13,7 +13,7 @@ extension PictureLink {
 
 		return try await withTaskCancellationHandler {
 			try await withCheckedThrowingContinuation { continuation in
-				loader.continuation = continuation
+				loader.begin(continuation)
 				task.resume()
 			}
 		} onCancel: {
@@ -23,13 +23,46 @@ extension PictureLink {
 
 	/// The connection stays encrypted, and nobody is told who the user is. The session calls it on one queue, after the task has begun.
 	private final class Loader: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-		var continuation: CheckedContinuation<(data: Data, host: String?), any Error>?
+		typealias Outcome = Result<(data: Data, host: String?), any Error>
+
 		private let maximumBytes: Int
+		private let lock = NSLock()
+		private var continuation: CheckedContinuation<(data: Data, host: String?), any Error>?
+		/// There if the task was canceled before anybody waited for it.
+		private var outcome: Outcome?
 		private var content = Data()
 		private var problem: PictureError?
 
 		init(maximumBytes: Int) {
 			self.maximumBytes = maximumBytes
+		}
+
+		func begin(_ continuation: CheckedContinuation<(data: Data, host: String?), any Error>) {
+			let outcome = lock.withLock {
+				if outcome == nil {
+					self.continuation = continuation
+				}
+
+				return outcome
+			}
+
+			if let outcome {
+				continuation.resume(with: outcome)
+			}
+		}
+
+		private func end(_ outcome: Outcome) {
+			let continuation = lock.withLock {
+				defer { continuation = nil }
+
+				if continuation == nil {
+					self.outcome = outcome
+				}
+
+				return continuation
+			}
+
+			continuation?.resume(with: outcome)
 		}
 
 		func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
@@ -69,13 +102,7 @@ extension PictureLink {
 			// Not every canceled task tells of an error, and a refused redirection leaves the answer that asked for it.
 			let failure: (any Error)? = problem ?? error ?? ((task.response as? HTTPURLResponse)?.statusCode == 200 ? nil : PictureError.gone)
 
-			if let failure {
-				continuation?.resume(throwing: failure)
-			} else {
-				continuation?.resume(returning: (content, task.response?.url?.encodedHost))
-			}
-
-			continuation = nil
+			end(failure.map { .failure($0) } ?? .success((content, task.response?.url?.encodedHost)))
 		}
 	}
 }

@@ -69,7 +69,8 @@ struct InputField: View {
 		.sheet(isPresented: $formatter.isEditingLink) { LinkEditor(formatter: formatter) }
 		.onAppear {
 			formatter.focus = formattingFocus
-			formatter.didChange = { text = $0 }
+			// Only the binding: the field would keep the formatter, and with it itself.
+			formatter.didChange = { [text = $text] in text.wrappedValue = $0 }
 			update()
 
 			// A page or sheet with a field begins there, as with `focusedOnOpening`.

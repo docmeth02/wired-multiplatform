@@ -107,11 +107,11 @@ private struct TranscriptScrollView: View {
 			// There is no size before the first layout.
 			guard new.height > 0 else { return }
 
+			controller.moved(to: new)
+
 			if old.height <= 0, let id = controller.openingID {
 				scroll(to: .opening(id))
 			}
-
-			controller.moved(to: new)
 		}
 		.onScrollTargetVisibilityChange(idType: Transcript.Entry.ID.self, threshold: 0.01) { controller.moved(to: $0) }
 		.onAppear {
@@ -150,6 +150,11 @@ private struct TranscriptScrollView: View {
 			}
 
 			controller.opened()
+
+			// Where all of the text fits, nothing moves that would tell of it.
+			if metrics.contentHeight <= metrics.height {
+				controller.moved(to: metrics)
+			}
 		}
 	}
 }
