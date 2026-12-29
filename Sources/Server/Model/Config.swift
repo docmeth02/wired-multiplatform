@@ -19,6 +19,17 @@ final class WCConfig: WCTextFile {
 		"news": "news",
 		"banlist": "banlist",
 		"certificate": "etc/certificate.pem",
+		"database": "database",
+		"picture folder": "pictures",
+		"new accounts": "invite",
+		"connects time": "720",
+		"events time": "720",
+		"history time": "604800",
+		"history size": "50000000",
+		"pictures": "yes",
+		"picture space": "1000000000",
+		"attachments": "yes",
+		"attachments folder": "Attachments",
 	]
 
 	private var values: [String: [String]] = [:]

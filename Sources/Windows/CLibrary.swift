@@ -327,3 +327,32 @@ extension URL {
 	}
 	static var downloadsDirectory: URL { FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] }
 }
+
+/// The bytes are in the order of the network.
+struct in_addr {
+	var s_addr: UInt32 = 0
+}
+
+/// Reads up to four numbers, of which the last one stands for all bytes that are left. They can be octal and hexadecimal as well.
+func inet_aton(_ text: String, _ address: inout in_addr) -> Int32 {
+	let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+
+	guard (1...4).contains(parts.count) else { return 0 }
+
+	var result: UInt32 = 0
+
+	for (index, part) in parts.enumerated() {
+		let isHexadecimal = part.lowercased().hasPrefix("0x"), isOctal = !isHexadecimal && part.count > 1 && part.first == "0"
+		let digits = isHexadecimal ? part.dropFirst(2) : part
+		let limit = index < parts.count - 1 ? 0xFF : UInt32.max >> (8 * UInt32(index))
+
+		// Without a sign, which the initializer would take.
+		guard digits.first?.isHexDigit == true, let number = UInt32(digits, radix: isHexadecimal ? 16 : isOctal ? 8 : 10), number <= limit else { return 0 }
+
+		result |= index < parts.count - 1 ? number << (24 - 8 * UInt32(index)) : number
+	}
+
+	address.s_addr = result.bigEndian
+
+	return 1
+}

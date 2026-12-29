@@ -13,19 +13,52 @@ extension URLResourceValues {
 	}
 }
 
+extension URL {
+	/// Foundation has the folder, but not this name for it.
+	static var cachesDirectory: URL {
+		FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+	}
+}
+
+typealias CFString = String
+
+/// The texts of HTML with the characters that they mean: the names of XML and all numbers.
+func CFXMLCreateStringByUnescapingEntities(_ allocator: Never?, _ string: String, _ entities: Never?) -> String {
+	string.replacing(/&(?:(amp|lt|gt|quot|apos)|#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6}));/) { match in
+		if let name = match.1 {
+			return ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'"][name] ?? ""
+		}
+
+		let number = match.2.flatMap { UInt32($0) } ?? match.3.flatMap { UInt32($0, radix: 16) }
+
+		return number.flatMap(UnicodeScalar.init).map { String(Character($0)) } ?? String(match.0)
+	}
+}
+
 /// There are no resource forks.
 let XATTR_RESOURCEFORK_NAME = ""
 func getxattr(_ path: String, _ name: String, _ value: UnsafeMutableRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int { -1 }
 
 #if WIRED_WINDOW
-/// For files that only import AppKit.
+// For files that only import AppKit.
 typealias NSSound = SwiftUI.NSSound
+typealias NSImage = SwiftUI.NSImage
+typealias NSColor = SwiftUI.NSColor
+
+extension NSSound {
+	static func beep() {
+		NSSound(named: "Funk")?.play()
+	}
+}
 #else
 struct NSSound {
 	init?(named name: String) { nil }
 	func play() {}
 	static func beep() {}
 }
+
+/// Only pages have pictures of this kind.
+struct NSImage {}
 #endif
 
 final class NSHashTable<Object: AnyObject> {

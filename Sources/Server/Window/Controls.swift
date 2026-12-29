@@ -2,24 +2,6 @@ import SwiftUI
 
 // The counterparts of Views/Controls.swift of the Mac app, without AppKit.
 
-/// A text setting in a form.
-struct SettingsField: View {
-	private let title: LocalizedStringKey
-	@Binding private var text: String
-	private let prompt: LocalizedStringKey?
-
-	init(_ title: LocalizedStringKey, text: Binding<String>, prompt: LocalizedStringKey? = nil) {
-		self.title = title
-		_text = text
-		self.prompt = prompt
-	}
-
-	var body: some View {
-		TextField(title, text: $text, prompt: prompt.map { Text($0) } ?? Text(verbatim: ""))
-			.accessibilityLabel(title)
-	}
-}
-
 /// A path in a form. The whole one is its tooltip.
 struct PathField: View {
 	private let title: LocalizedStringKey

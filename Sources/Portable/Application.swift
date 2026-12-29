@@ -5,7 +5,12 @@ import Foundation
 /// See Model/Announcer.swift. A port would tell the screen reader of the system.
 @MainActor
 final class Announcer {
+	enum Priority {
+		case low, medium, high
+	}
+
 	func add(_ line: String) {}
+	static func announce(_ text: String, priority: Priority = .medium) {}
 }
 
 struct OldBookmark: Equatable, Sendable {
@@ -20,18 +25,43 @@ protocol OldClient: Sendable {
 
 #if !WIRED_WINDOW
 enum SettingsView {
-	enum Page { case profile }
+	enum Page { case general, profile, bookmarks }
 }
+
+/// The names are beside the views.
+extension Right {
+	var title: String { rawValue }
+}
+
+extension LinkAddress {
+	var shownString: String { string }
+}
+
+/// See Views/TextFormatter.swift.
+@MainActor
+final class FormattingFocus {}
 #endif
 
-/// The files that are shown in windows of their own, see Views/Previews.swift.
+/// What is shown in windows of their own, see Views/Previews.swift.
 @MainActor
 final class Previews {
 	struct Preview: Identifiable {
+		enum Content {
+			/// A file, whose folder is removed when the window closes.
+			case file(URL, PreviewKind)
+			case picture(Picture, ShownPicture, isPrivate: Bool, Settings)
+		}
+
 		let id = UUID()
-		let url: URL
-		let kind: PreviewKind
+		let content: Content
 		let session: Session.ID
+
+		var title: String {
+			switch content {
+			case .file(let url, _): url.lastPathComponent
+			case .picture(let picture, _, _, _): picture.name
+			}
+		}
 	}
 
 	/// What opens and closes the window for a preview.
@@ -42,10 +72,15 @@ final class Previews {
 
 	subscript(id: Preview.ID) -> Preview? { previews.first { $0.id == id } }
 
-	/// Shows a file, whose folder is removed when the window closes.
 	func show(_ url: URL, as kind: PreviewKind, of session: Session.ID) {
-		let preview = Preview(url: url, kind: kind, session: session)
+		show(Preview(content: .file(url, kind), session: session))
+	}
 
+	func show(_ picture: Picture, _ shown: ShownPicture, isPrivate: Bool, settings: Settings, of session: Session.ID) {
+		show(Preview(content: .picture(picture, shown, isPrivate: isPrivate, settings), session: session))
+	}
+
+	private func show(_ preview: Preview) {
 		previews.append(preview)
 		openWindow(preview.id)
 	}
@@ -61,7 +96,9 @@ final class Previews {
 	func didClose(_ id: Preview.ID) {
 		guard let index = previews.firstIndex(where: { $0.id == id }) else { return }
 
-		Transfers.removePreview(in: previews.remove(at: index).url.deletingLastPathComponent())
+		if case .file(let url, _) = previews.remove(at: index).content {
+			Transfers.removePreview(in: url.deletingLastPathComponent())
+		}
 	}
 
 	private func close(_ preview: Preview) {

@@ -31,6 +31,12 @@ final class AlertPrompter: Prompter {
 	func announceTakeover(from application: String) {}
 	func report(_ copy: OtherCopy) {}
 
+	/// Nor these, see ServerReset.swift.
+	func newPassword(forAdministrator name: String) -> String? { nil }
+	func announceReset(replaced urls: [URL]) {}
+	func announceRecovery(unused urls: [URL], isRunning: Bool) {}
+	func triesAgain(after error: any Error) -> Bool { false }
+
 	func show(_ error: any Error) {
 		let error = error as NSError
 
@@ -93,9 +99,10 @@ private struct Texts {
 			action = String(localized: "Import")
 			alternative = String(localized: "Start New")
 			needsAnswer = true
-		case .restartAfterUpdate:
+		case .restartAfterUpdate(let storesChat):
 			title = String(localized: "Do you want to restart the server?")
-			text = String(localized: "It still runs from the previous version of the application. A restart disconnects all users.")
+			text = String(localized: "It still runs from the previous version of the application. A restart disconnects all users.") + (storesChat ? "\n\n"
+				+ String(localized: "The new version stores the public chat for some days, also what people with old clients say. Please tell them, or switch it off under Advanced.") : "")
 			action = String(localized: "Restart")
 			alternative = String(localized: "Later")
 		case .restartAfterChange:
@@ -127,6 +134,7 @@ private struct Texts {
 			action = String(localized: "Delete")
 			alternative = String(localized: "Cancel")
 			isDangerous = true
+		case .reset: preconditionFailure("The pages offer no reset")
 		}
 	}
 }

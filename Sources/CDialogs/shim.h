@@ -172,4 +172,54 @@ static inline char *wired_dialog_choose_path(wired_dialog_kind kind, const char 
 	return path;
 }
 
+/* What the user has just done, for lists that a click opens something in, but not a key. */
+
+typedef struct {
+	bool	is_key;
+	bool	has_control;
+} wired_input;
+
+static inline wired_input *wired_input_state(void) {
+	static wired_input	state;
+
+	return &state;
+}
+
+static inline gboolean wired_input_received(GtkEventControllerLegacy *controller, GdkEvent *event, gpointer data) {
+	wired_input	*input = wired_input_state();
+
+	(void) controller;
+	(void) data;
+
+	switch(gdk_event_get_event_type(event)) {
+	case GDK_KEY_PRESS:
+	case GDK_BUTTON_PRESS:
+	case GDK_TOUCH_BEGIN:
+		input->is_key = gdk_event_get_event_type(event) == GDK_KEY_PRESS;
+		input->has_control = (gdk_event_get_modifier_state(event) & GDK_CONTROL_MASK) != 0;
+		break;
+
+	default:
+		break;
+	}
+
+	return FALSE;
+}
+
+/* It listens from the first call on. */
+static inline wired_input wired_last_input(void) {
+	GtkWindow			*window = wired_dialog_window();
+	GtkEventController	*controller;
+
+	if(window && !g_object_get_data(G_OBJECT(window), "wired-input")) {
+		controller = gtk_event_controller_legacy_new();
+		gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_CAPTURE);
+		g_signal_connect(controller, "event", G_CALLBACK(wired_input_received), NULL);
+		gtk_widget_add_controller(GTK_WIDGET(window), controller);
+		g_object_set_data(G_OBJECT(window), "wired-input", controller);
+	}
+
+	return *wired_input_state();
+}
+
 #endif

@@ -74,13 +74,17 @@ final class WCServer: Sendable {
 		}
 	}
 
+	func checkPort(_ port: Int32) throws {
+		guard (1...65534).contains(port) else {
+			throw serverError(String(localized: "The port number is not valid"), String(localized: "Enter a port between 1 and 65534 in the settings."))
+		}
+	}
+
 	private func checkConfig() throws {
 		let config = try WCConfig(contentsOfFile: WCExpandWiredPath("etc/wired.conf"))
 		let port = config.int(forKey: "port")
 
-		guard (1...65534).contains(port) else {
-			throw serverError(String(localized: "The port number is not valid"), String(localized: "Enter a port between 1 and 65534 in the settings."))
-		}
+		try checkPort(port)
 
 		if ServerProcess.isPortInUse(port) || ServerProcess.isPortInUse(port + 1) {
 			throw serverError(String(format: String(localized: "Port %d or %d is already in use"), port, port + 1),

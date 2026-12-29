@@ -1,38 +1,28 @@
-import CPictures
+import CoreGraphics
 import Foundation
+import ImageIO
 
-// The model of the Mac app draws a banner that is too large into a smaller picture. This has only what it needs for that; the
-// decoders are those of the system, see Sources/CPictures.
+// What the model of the Mac app needs of AppKit for the banner. The decoders are those of the system, see Sources/Modules/ImageIO.
 
 final class NSImage {
-	/// What a picture is made of.
-	struct Representation {
-		fileprivate let data: Data
-
-		func draw(in rect: NSRect) -> Bool {
-			NSImage.drawn = (data, rect.size)
-
-			return true
-		}
-	}
-
-	/// Only set while a picture is drawn, on the main thread.
-	private nonisolated(unsafe) static var drawn: (data: Data, size: NSSize)?
+	private static let bannerSize = NSSize(width: 200, height: 32)
 
 	/// As PNG.
 	let data: Data
 	let size: NSSize
 
-	/// Any size that a banner may have before it is made smaller.
-	private static func limits(pixels: Int32) -> wired_picture_limits {
-		wired_picture_limits(maximum_width: 20_000, maximum_height: 20_000, maximum_area: 100_000_000, pixels: pixels)
+	/// An empty one.
+	init() {
+		data = Data()
+		size = .zero
 	}
 
-	private init?(_ data: Data, pixels: Int32) {
-		guard let picture = Picture(data, limits: Self.limits(pixels: pixels), isEncoded: true) else { return nil }
+	private init?(_ data: Data, pixels: Int) {
+		guard let source = CGImageSourceCreateWithData(data, nil), source.dimensions?.isAllowed == true,
+			let image = source.image(maximumSide: pixels), let file = image.file(as: .png) else { return nil }
 
-		self.data = picture.bytes
-		size = NSSize(width: picture.width, height: picture.height)
+		self.data = file
+		size = NSSize(width: image.width, height: image.height)
 	}
 
 	convenience init?(contentsOf url: URL) {
@@ -46,19 +36,13 @@ final class NSImage {
 		self.init(contentsOf: URL(filePath: path))
 	}
 
-	/// A picture with what the function draws, without the empty space around it.
-	init(size: NSSize, flipped: Bool, drawingHandler: (NSRect) -> Bool) {
-		Self.drawn = nil
-		_ = drawingHandler(NSRect(origin: .zero, size: size))
+	/// In the size in which clients show a banner; smaller images stay as they are.
+	var scaledToBanner: NSImage {
+		let scale = min(Self.bannerSize.width / size.width, Self.bannerSize.height / size.height)
 
-		let small = Self.drawn.flatMap { NSImage($0.data, pixels: Int32(max($0.size.width, $0.size.height, 1))) }
-
-		Self.drawn = nil
-		data = small?.data ?? Data()
-		self.size = small?.size ?? size
+		return scale < 1 ? NSImage(data, pixels: max(Int((max(size.width, size.height) * scale).rounded()), 1)) ?? self : self
 	}
 
-	var representations: [Representation] { [Representation(data: data)] }
 	var tiffRepresentation: Data? { data }
 }
 

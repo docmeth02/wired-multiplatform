@@ -3,29 +3,33 @@ import SwiftUI
 /// The counterpart of Views/SettingsView.swift, with the pages that this application has something for.
 struct SettingsView: View {
 	enum Page: CaseIterable, Identifiable {
-		case profile, bookmarks, connections, chat, files, notifications
+		case general, profile, bookmarks, connections, chat, notifications, files, trackers
 
 		var id: Self { self }
 
 		var title: LocalizedStringKey {
 			switch self {
+			case .general: "General"
 			case .profile: "Profile"
 			case .bookmarks: "Bookmarks"
 			case .connections: "Connections"
 			case .chat: "Chat"
 			case .files: "Files"
 			case .notifications: "Notifications"
+			case .trackers: "Trackers"
 			}
 		}
 
 		var symbolName: String {
 			switch self {
+			case .general: "gearshape"
 			case .profile: "person.crop.circle"
 			case .bookmarks: "bookmark"
 			case .connections: "cable.connector"
 			case .chat: "bubble.left"
 			case .files: "folder"
 			case .notifications: "bell"
+			case .trackers: "globe"
 			}
 		}
 	}
@@ -66,12 +70,31 @@ struct SettingsView: View {
 	@ViewBuilder
 	private var content: some View {
 		switch page {
+		case .general: GeneralSettings(language: model.language, updates: updates)
 		case .profile: ProfileSettings(settings: model.settings, edits: model.unfinishedEdits)
 		case .bookmarks: BookmarkSettings(model: model, settings: model.settings)
-		case .connections: ConnectionSettings(settings: model.settings, updates: updates)
+		case .connections: ConnectionSettings(settings: model.settings)
 		case .chat: ChatSettings(settings: model.settings, edits: model.unfinishedEdits)
 		case .files: FileSettings(settings: model.settings)
 		case .notifications: EventSettings(settings: model.settings)
+		case .trackers: TrackerSettings(model: model, settings: model.settings)
+		}
+	}
+}
+
+private struct GeneralSettings: View {
+	let language: AppLanguage
+	@Bindable var updates: Updates
+
+	var body: some View {
+		Form {
+			LanguageSection(language: language)
+
+			Section {
+				SettingsToggle("Tell me about new versions of Wired Classic", isOn: $updates.isOn)
+			} footer: {
+				SettingsNote("Once a day, this asks GitHub for the newest version. Nothing else is sent, and nothing is downloaded.")
+			}
 		}
 	}
 }
@@ -145,6 +168,18 @@ private struct FileSettings: View {
 						Button("Choose…") { choosesFolder = true }
 					}
 				}
+
+				Picker("Show Files As", selection: $settings.filesStyle) {
+					Text("List").tag(FilesStyle.list)
+					Text("Columns").tag(FilesStyle.columns)
+				}
+			}
+
+			Section {
+				Picker("Save chats as", selection: $settings.savesRichText) {
+					Text("Plain Text").tag(false)
+					Text("Rich Text (RTF)").tag(true)
+				}
 			}
 
 			Section {
@@ -173,7 +208,6 @@ private extension URL {
 
 private struct ConnectionSettings: View {
 	@Bindable var settings: Settings
-	@Bindable var updates: Updates
 
 	var body: some View {
 		Form {
@@ -185,12 +219,6 @@ private struct ConnectionSettings: View {
 
 			Section {
 				SettingsToggle("Ask before disconnecting", isOn: $settings.confirmsDisconnect)
-			}
-
-			Section {
-				SettingsToggle("Tell me about new versions of Wired Classic", isOn: $updates.isOn)
-			} footer: {
-				SettingsNote("Once a day, this asks GitHub for the newest version. Nothing else is sent, and nothing is downloaded.")
 			}
 		}
 	}

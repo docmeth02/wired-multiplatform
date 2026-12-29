@@ -22,3 +22,4 @@
 "Wired Classic %@ can be downloaded. This is version %@." = "Wired Classic %@ kann geladen werden. Dies ist Version %@.";
 "Tell me about new versions of Wired Classic" = "Über neue Versionen von Wired Classic informieren";
 "Once a day, this asks GitHub for the newest version. Nothing else is sent, and nothing is downloaded." = "Dafür wird einmal am Tag bei GitHub nach der neuesten Version gefragt. Es wird nichts anderes gesendet und nichts geladen.";
+"Save chats as" = "Chats sichern als";

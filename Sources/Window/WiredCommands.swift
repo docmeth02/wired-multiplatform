@@ -42,6 +42,10 @@ struct WiredCommands: Commands {
 				.disabled(!model.canReload)
 		}
 
+		CommandMenu("Format") {
+			FormatMenu(formatter: model.formatting.formatter)
+		}
+
 		CommandMenu("Server") {
 			Button("Chat") { show(.chat) }
 				.keyboardShortcut("t")
@@ -49,26 +53,48 @@ struct WiredCommands: Commands {
 			Button("Messages") { show(.messages) }
 				.keyboardShortcut("e")
 				.disabled(session == nil)
-			Button("News") { show(.news) }
-				.keyboardShortcut("n")
-				.disabled(session == nil)
+
+			if session?.usesBoards == true {
+				Button("Boards") { show(.boards) }
+					.keyboardShortcut("n")
+			}
+
+			if session?.hasNews != false {
+				Button("News") { show(.news) }
+					.keyboardShortcut(session?.usesBoards == true ? nil : KeyboardShortcut("n"))
+					.disabled(session == nil)
+			}
+
 			Button("Files") { show(.files) }
 				.keyboardShortcut("f", modifiers: [.command, .option])
 				.disabled(session == nil)
 			Button("Accounts") { show(.accounts) }
 				.keyboardShortcut("u")
 				.disabled(session?.canManageAccounts != true)
+			extensionPages
 
 			Divider()
 
-			Button("Post News…") { model.sheet = session.map(AppModel.Sheet.newsPost) }
-				.keyboardShortcut("p")
-				.disabled(!isConnected || session?.privileges.postNews != true)
+			if let session, session.usesBoards {
+				Button("New Topic…") { model.sheet = session.boards.selectedBoard.map { .newTopic(session, $0) } }
+					.keyboardShortcut("p")
+					.disabled(!isConnected || model.shownSession?.page != .boards || session.boards.selectedBoard?.board.canStartTopics != true)
+			}
+
+			if session?.hasNews != false {
+				Button("Post News…") { model.sheet = session.map(AppModel.Sheet.newsPost) }
+					.keyboardShortcut(session?.usesBoards == true ? nil : KeyboardShortcut("p"))
+					.disabled(!isConnected || session?.privileges.postNews != true)
+			}
+
 			Button("Broadcast…") { model.sheet = session.map(AppModel.Sheet.broadcast) }
 				.keyboardShortcut("b", modifiers: [.command, .shift])
 				.disabled(!isConnected || session?.privileges.broadcast != true)
 			ClearMessagesButton(model: model, session: session)
-			ClearNewsButton(model: model, session: session)
+
+			if session?.hasNews != false {
+				ClearNewsButton(model: model, session: session)
+			}
 
 			Divider()
 
@@ -85,6 +111,11 @@ struct WiredCommands: Commands {
 			Button("Server Info") { model.sheet = session.map(AppModel.Sheet.serverInfo) }
 				.keyboardShortcut("i", modifiers: [.command, .shift])
 				.disabled(session == nil)
+
+			if let session {
+				OwnAccountActions(model: model, session: session)
+			}
+
 			ReconnectToggle(settings: model.settings, bookmarkID: session?.bookmarkID)
 			Button("Connect Again") { session?.reconnect() }
 				.keyboardShortcut("k", modifiers: [.command, .shift])
@@ -112,7 +143,8 @@ struct WiredCommands: Commands {
 
 		CommandMenu("Chat") {
 			Button("Get Info") { session?.inspect(model.shownChat?.selectedPerson) }
-				.keyboardShortcut("i")
+				// While the user writes, this key makes the text italic.
+				.keyboardShortcut(model.formatting.formatter == nil ? KeyboardShortcut("i") : nil)
 				.disabled(model.shownChat?.selectedPerson == nil || session?.canInspect != true)
 			Button("Topic…") {
 				if let session, let chat = model.shownChat {
@@ -121,6 +153,13 @@ struct WiredCommands: Commands {
 			}
 			.keyboardShortcut("t", modifiers: [.command, .shift])
 			.disabled(model.shownChat == nil)
+			Button("Save Chat…") {
+				if let session {
+					model.shownChat?.save(named: session.name, settings: session.settings)
+				}
+			}
+			.keyboardShortcut("s", modifiers: [.command, .shift])
+			.disabled(model.shownChat == nil)
 
 			if let session {
 				chatActions(of: session)
@@ -128,9 +167,49 @@ struct WiredCommands: Commands {
 		}
 	}
 
+	/// The pages that only servers for Wired 1.2 have, for those who may use them.
+	@ViewBuilder
+	private var extensionPages: some View {
+		if session?.has(.newFiles) == true {
+			Button("New Files") { show(.newFiles) }
+		}
+
+		if session?.has(.connects) == true {
+			Button("Last Connects") { show(.connects) }
+		}
+
+		if session?.has(.codes) == true {
+			Button("Invitation Codes") { show(.codes) }
+		}
+
+		if session?.has(.applications) == true {
+			Button("Applications") { show(.applications) }
+		}
+
+		if session?.has(.pages) == true {
+			Button("Sysop Pages") { show(.pages) }
+		}
+
+		if session?.has(.monitor) == true {
+			Button("Monitor") { show(.monitor) }
+		}
+
+		if session?.has(.eventLog) == true {
+			Button("Event Log") { show(.eventLog) }
+		}
+
+		if session?.has(.serverSettings) == true {
+			Button("Server Settings") { show(.serverSettings) }
+		}
+	}
+
 	/// What can be done with the selected user, a private chat and an invitation.
 	@ViewBuilder
 	private func chatActions(of session: Session) -> some View {
+		if let chat = model.shownChat, session.hasChangeableLines(chat) {
+			LineCommands(model: model, session: session, chat: chat)
+		}
+
 		if let person = model.shownChat?.selectedPerson {
 			Section(person.nick) {
 				PersonActions(model: model, session: session, person: person, showsInfo: false)

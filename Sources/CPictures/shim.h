@@ -16,21 +16,13 @@ typedef struct {
 	int pixels;
 } wired_picture_limits;
 
-/// Lines of red, green, blue and alpha without gaps, or a file in the PNG format. The caller frees the bytes, which are
-/// NULL if the picture can't be used.
+/// Lines of red, green, blue and alpha without gaps, or a file. The caller frees the bytes, which are NULL if the picture can't
+/// be used.
 typedef struct {
 	unsigned char *bytes;
 	size_t size;
 	int width, height;
 } wired_picture;
-
-/// PNG, JPEG, GIF, TIFF, BMP or ICO.
-static inline bool wired_picture_is_usual(const unsigned char *bytes, size_t length) {
-	return (length > 8 && memcmp(bytes, "\x89PNG\r\n\x1A\n", 8) == 0) || (length > 3 && memcmp(bytes, "\xFF\xD8\xFF", 3) == 0) ||
-		(length > 6 && (memcmp(bytes, "GIF87a", 6) == 0 || memcmp(bytes, "GIF89a", 6) == 0)) ||
-		(length > 4 && (memcmp(bytes, "II*\0", 4) == 0 || memcmp(bytes, "MM\0*", 4) == 0)) ||
-		(length > 14 && memcmp(bytes, "BM", 2) == 0) || (length > 22 && memcmp(bytes, "\0\0\1\0", 4) == 0);
-}
 
 static inline bool wired_picture_fits(long long width, long long height, wired_picture_limits limits) {
 	return width > 0 && height > 0 && width <= limits.maximum_width && height <= limits.maximum_height && width * height <= limits.maximum_area;
@@ -58,9 +50,13 @@ static inline void wired_picture_shrink(int *width, int *height, int pixels) {
 
 static const GUID wired_picture_factory_class = { 0xCACAF262, 0x9370, 0x4615, { 0xA1, 0x3B, 0x9F, 0x55, 0x39, 0xDA, 0x4C, 0x0A } };
 static const GUID wired_picture_factory_interface = { 0xEC5EC8A9, 0xC395, 0x4314, { 0x9C, 0x77, 0x54, 0xD7, 0xA9, 0x35, 0xFF, 0x70 } };
+static const GUID wired_picture_jpeg = { 0x19E4A5AA, 0x5662, 0x4FC5, { 0xA0, 0xC0, 0x17, 0x58, 0x02, 0x8E, 0x10, 0x57 } };
 static const GUID wired_picture_png = { 0x1B7CFAF4, 0x713F, 0x473C, { 0xBB, 0xCD, 0x61, 0x37, 0x42, 0x5F, 0xAE, 0xAF } };
 /// 32 bits with red first and an alpha that the colors are not multiplied with.
 static const GUID wired_picture_pixels = { 0xF5C7AD2D, 0x6A8D, 0x43DD, { 0xA7, 0xA8, 0xA2, 0x99, 0x35, 0x26, 0x1A, 0xE9 } };
+
+/// Blue first, and nothing else, as JPEG has it.
+static const GUID wired_picture_photo_pixels = { 0x6FDDC324, 0x4E03, 0x4BFE, { 0xB1, 0x85, 0x3D, 0x77, 0x76, 0x8D, 0xC9, 0x0C } };
 
 /// How a camera was held, as in EXIF.
 static inline WICBitmapTransformOptions wired_picture_turn(IWICBitmapFrameDecode *frame) {
@@ -95,7 +91,7 @@ static inline WICBitmapTransformOptions wired_picture_turn(IWICBitmapFrameDecode
 	return turn;
 }
 
-static inline wired_picture wired_picture_read(const unsigned char *bytes, size_t length, wired_picture_limits limits, bool encodes) {
+static inline wired_picture wired_picture_read(const unsigned char *bytes, size_t length, wired_picture_limits limits) {
 	IWICImagingFactory *factory = NULL;
 	IWICStream *input = NULL;
 	IWICBitmapDecoder *decoder = NULL;
@@ -104,15 +100,11 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 	IWICFormatConverter *converter = NULL;
 	IWICBitmap *bitmap = NULL;
 	IWICBitmapFlipRotator *rotator = NULL;
-	IStream *output = NULL;
-	IWICBitmapEncoder *encoder = NULL;
-	IWICBitmapFrameEncode *encoded = NULL;
-	HGLOBAL memory = NULL;
 	wired_picture result = { NULL, 0, 0, 0 };
 	UINT width = 0, height = 0;
 	HRESULT started;
 
-	if((!encodes && !wired_picture_is_usual(bytes, length)) || length > 0x7FFFFFFF)
+	if(length > 0x7FFFFFFF)
 		return result;
 
 	// This thread may have been set up in the other way already, which is fine.
@@ -139,47 +131,21 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 		   SUCCEEDED(WIRED_CALL(factory, CreateBitmapFlipRotator, &rotator)) &&
 		   SUCCEEDED(WIRED_CALL(rotator, Initialize, (IWICBitmapSource *) bitmap, wired_picture_turn(frame))) &&
 		   SUCCEEDED(WIRED_CALL(rotator, GetSize, &width, &height))) {
+			size_t size = (size_t) width * height * 4;
+
 			result.width = (int) width;
 			result.height = (int) height;
+			result.bytes = (unsigned char *) malloc(size);
 
-			if(!encodes) {
-				size_t size = (size_t) width * height * 4;
-
-				result.bytes = (unsigned char *) malloc(size);
-
-				if(result.bytes && SUCCEEDED(WIRED_CALL(rotator, CopyPixels, NULL, width * 4, (UINT) size, result.bytes))) {
-					result.size = size;
-				} else {
-					free(result.bytes);
-					result.bytes = NULL;
-				}
-			} else if(SUCCEEDED(CreateStreamOnHGlobal(NULL, TRUE, &output)) &&
-			          SUCCEEDED(WIRED_CALL(factory, CreateEncoder, &wired_picture_png, NULL, &encoder)) &&
-			          SUCCEEDED(WIRED_CALL(encoder, Initialize, output, WICBitmapEncoderNoCache)) &&
-			          SUCCEEDED(WIRED_CALL(encoder, CreateNewFrame, &encoded, NULL)) &&
-			          SUCCEEDED(WIRED_CALL(encoded, Initialize, NULL)) &&
-			          SUCCEEDED(WIRED_CALL(encoded, WriteSource, (IWICBitmapSource *) rotator, NULL)) &&
-			          SUCCEEDED(WIRED_CALL(encoded, Commit)) &&
-			          SUCCEEDED(WIRED_CALL(encoder, Commit)) &&
-			          SUCCEEDED(GetHGlobalFromStream(output, &memory))) {
-				STATSTG info;
-				void *content = GlobalLock(memory);
-
-				if(content && SUCCEEDED(WIRED_CALL(output, Stat, &info, STATFLAG_NONAME)) &&
-				   (result.bytes = (unsigned char *) malloc((size_t) info.cbSize.QuadPart))) {
-					result.size = (size_t) info.cbSize.QuadPart;
-					memcpy(result.bytes, content, result.size);
-				}
-
-				if(content)
-					GlobalUnlock(memory);
+			if(result.bytes && SUCCEEDED(WIRED_CALL(rotator, CopyPixels, NULL, width * 4, (UINT) size, result.bytes))) {
+				result.size = size;
+			} else {
+				free(result.bytes);
+				result.bytes = NULL;
 			}
 		}
 	}
 
-	if(encoded) WIRED_CALL(encoded, Release);
-	if(encoder) WIRED_CALL(encoder, Release);
-	if(output) WIRED_CALL(output, Release);
 	if(rotator) WIRED_CALL(rotator, Release);
 	if(bitmap) WIRED_CALL(bitmap, Release);
 	if(converter) WIRED_CALL(converter, Release);
@@ -187,6 +153,118 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 	if(frame) WIRED_CALL(frame, Release);
 	if(decoder) WIRED_CALL(decoder, Release);
 	if(input) WIRED_CALL(input, Release);
+	if(factory) WIRED_CALL(factory, Release);
+
+	if(SUCCEEDED(started))
+		CoUninitialize();
+
+	return result;
+}
+
+/// The size of the first image before any rotation, without decoding it. It is 0 if the system can't read this.
+static inline wired_picture wired_picture_size_of(const unsigned char *bytes, size_t length) {
+	IWICImagingFactory *factory = NULL;
+	IWICStream *input = NULL;
+	IWICBitmapDecoder *decoder = NULL;
+	IWICBitmapFrameDecode *frame = NULL;
+	wired_picture result = { NULL, 0, 0, 0 };
+	UINT width = 0, height = 0;
+	HRESULT started;
+
+	if(length > 0x7FFFFFFF)
+		return result;
+
+	started = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+
+	if(SUCCEEDED(CoCreateInstance(&wired_picture_factory_class, NULL, CLSCTX_INPROC_SERVER, &wired_picture_factory_interface, (void **) &factory)) &&
+	   SUCCEEDED(WIRED_CALL(factory, CreateStream, &input)) &&
+	   SUCCEEDED(WIRED_CALL(input, InitializeFromMemory, (BYTE *) bytes, (DWORD) length)) &&
+	   SUCCEEDED(WIRED_CALL(factory, CreateDecoderFromStream, (IStream *) input, NULL, WICDecodeMetadataCacheOnDemand, &decoder)) &&
+	   SUCCEEDED(WIRED_CALL(decoder, GetFrame, 0, &frame)) &&
+	   SUCCEEDED(WIRED_CALL(frame, GetSize, &width, &height)) && width <= 0x7FFFFFFF && height <= 0x7FFFFFFF) {
+		result.width = (int) width;
+		result.height = (int) height;
+	}
+
+	if(frame) WIRED_CALL(frame, Release);
+	if(decoder) WIRED_CALL(decoder, Release);
+	if(input) WIRED_CALL(input, Release);
+	if(factory) WIRED_CALL(factory, Release);
+
+	if(SUCCEEDED(started))
+		CoUninitialize();
+
+	return result;
+}
+
+/// Makes a JPEG file of the lines, with a quality up to 100, or a PNG file.
+static inline wired_picture wired_picture_write(const unsigned char *pixels, int width, int height, bool is_photo, int quality) {
+	IWICImagingFactory *factory = NULL;
+	IWICBitmap *bitmap = NULL;
+	IWICFormatConverter *converter = NULL;
+	IWICBitmapEncoder *encoder = NULL;
+	IWICBitmapFrameEncode *encoded = NULL;
+	IPropertyBag2 *options = NULL;
+	IStream *output = NULL;
+	HGLOBAL memory = NULL;
+	wired_picture result = { NULL, 0, width, height };
+	WICPixelFormatGUID format = is_photo ? wired_picture_photo_pixels : wired_picture_pixels;
+	HRESULT started;
+
+	if(width <= 0 || height <= 0 || (long long) width * height * 4 > 0x7FFFFFFF)
+		return result;
+
+	started = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+
+	if(SUCCEEDED(CoCreateInstance(&wired_picture_factory_class, NULL, CLSCTX_INPROC_SERVER, &wired_picture_factory_interface, (void **) &factory)) &&
+	   SUCCEEDED(WIRED_CALL(factory, CreateBitmapFromMemory, width, height, &wired_picture_pixels, width * 4, (UINT) width * height * 4, (BYTE *) pixels, &bitmap)) &&
+	   SUCCEEDED(WIRED_CALL(factory, CreateFormatConverter, &converter)) &&
+	   SUCCEEDED(WIRED_CALL(converter, Initialize, (IWICBitmapSource *) bitmap, &format, WICBitmapDitherTypeNone, NULL, 0, WICBitmapPaletteTypeCustom)) &&
+	   SUCCEEDED(CreateStreamOnHGlobal(NULL, TRUE, &output)) &&
+	   SUCCEEDED(WIRED_CALL(factory, CreateEncoder, is_photo ? &wired_picture_jpeg : &wired_picture_png, NULL, &encoder)) &&
+	   SUCCEEDED(WIRED_CALL(encoder, Initialize, output, WICBitmapEncoderNoCache)) &&
+	   SUCCEEDED(WIRED_CALL(encoder, CreateNewFrame, &encoded, &options))) {
+		bool is_ready = true;
+
+		if(is_photo) {
+			PROPBAG2 option;
+			VARIANT value;
+
+			memset(&option, 0, sizeof(option));
+			memset(&value, 0, sizeof(value));
+			option.pstrName = (LPOLESTR) L"ImageQuality";
+			value.vt = VT_R4;
+			value.fltVal = quality / 100.0f;
+			is_ready = SUCCEEDED(WIRED_CALL(options, Write, 1, &option, &value));
+		}
+
+		if(is_ready && SUCCEEDED(WIRED_CALL(encoded, Initialize, options)) &&
+		   SUCCEEDED(WIRED_CALL(encoded, SetSize, width, height)) &&
+		   SUCCEEDED(WIRED_CALL(encoded, SetPixelFormat, &format)) &&
+		   SUCCEEDED(WIRED_CALL(encoded, WriteSource, (IWICBitmapSource *) converter, NULL)) &&
+		   SUCCEEDED(WIRED_CALL(encoded, Commit)) &&
+		   SUCCEEDED(WIRED_CALL(encoder, Commit)) &&
+		   SUCCEEDED(GetHGlobalFromStream(output, &memory))) {
+			STATSTG info;
+			void *content = GlobalLock(memory);
+
+			if(content && SUCCEEDED(WIRED_CALL(output, Stat, &info, STATFLAG_NONAME)) &&
+			   (result.bytes = (unsigned char *) malloc((size_t) info.cbSize.QuadPart))) {
+				result.size = (size_t) info.cbSize.QuadPart;
+				memcpy(result.bytes, content, result.size);
+			}
+
+			if(content)
+				GlobalUnlock(memory);
+		}
+	}
+
+	if(options) WIRED_CALL(options, Release);
+	if(encoded) WIRED_CALL(encoded, Release);
+	if(encoder) WIRED_CALL(encoder, Release);
+	if(output) WIRED_CALL(output, Release);
+	if(converter) WIRED_CALL(converter, Release);
+	if(bitmap) WIRED_CALL(bitmap, Release);
 	if(factory) WIRED_CALL(factory, Release);
 
 	if(SUCCEEDED(started))
@@ -217,14 +295,11 @@ static inline void wired_picture_size_known(GdkPixbufLoader *loader, int width, 
 	gdk_pixbuf_loader_set_size(loader, check->fits ? width : 0, check->fits ? height : 0);
 }
 
-static inline wired_picture wired_picture_read(const unsigned char *bytes, size_t length, wired_picture_limits limits, bool encodes) {
+static inline wired_picture wired_picture_read(const unsigned char *bytes, size_t length, wired_picture_limits limits) {
 	wired_picture_check check = { limits, false };
 	wired_picture result = { NULL, 0, 0, 0 };
 	GdkPixbufLoader *loader;
 	bool read;
-
-	if(!encodes && !wired_picture_is_usual(bytes, length))
-		return result;
 
 	loader = gdk_pixbuf_loader_new();
 	g_signal_connect(loader, "size-prepared", G_CALLBACK(wired_picture_size_known), &check);
@@ -259,17 +334,7 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 		result.width = width;
 		result.height = height;
 
-		if(picture && encodes) {
-			gchar *encoded = NULL;
-			gsize size = 0;
-
-			if(gdk_pixbuf_save_to_buffer(picture, &encoded, &size, "png", NULL, NULL) && (result.bytes = (unsigned char *) malloc(size))) {
-				memcpy(result.bytes, encoded, size);
-				result.size = size;
-			}
-
-			g_free(encoded);
-		} else if(picture && (result.bytes = (unsigned char *) malloc((size_t) width * height * 4))) {
+		if(picture && (result.bytes = (unsigned char *) malloc((size_t) width * height * 4))) {
 			GdkPixbuf *four_bytes = gdk_pixbuf_get_has_alpha(picture) ? (GdkPixbuf *) g_object_ref(picture) : gdk_pixbuf_add_alpha(picture, FALSE, 0, 0, 0);
 			const guint8 *lines = four_bytes ? gdk_pixbuf_read_pixels(four_bytes) : NULL;
 
@@ -291,6 +356,60 @@ static inline wired_picture wired_picture_read(const unsigned char *bytes, size_
 	}
 
 	g_object_unref(loader);
+
+	return result;
+}
+
+static inline void wired_picture_size_found(GdkPixbufLoader *loader, int width, int height, gpointer data) {
+	wired_picture *found = (wired_picture *) data;
+
+	found->width = width;
+	found->height = height;
+	gdk_pixbuf_loader_set_size(loader, 0, 0);
+}
+
+/// The size of the first image before any rotation, without decoding it. It is 0 if the system can't read this.
+static inline wired_picture wired_picture_size_of(const unsigned char *bytes, size_t length) {
+	wired_picture result = { NULL, 0, 0, 0 };
+	GdkPixbufLoader *loader = gdk_pixbuf_loader_new();
+
+	g_signal_connect(loader, "size-prepared", G_CALLBACK(wired_picture_size_found), &result);
+
+	// Not everything at once, which some formats would decode in spite of the size.
+	for(size_t offset = 0; offset < length && result.width == 0; offset += 4096) {
+		if(!gdk_pixbuf_loader_write(loader, bytes + offset, MIN(length - offset, 4096), NULL))
+			break;
+	}
+
+	gdk_pixbuf_loader_close(loader, NULL);
+	g_object_unref(loader);
+
+	return result;
+}
+
+/// Makes a JPEG file of the lines, with a quality up to 100, or a PNG file.
+static inline wired_picture wired_picture_write(const unsigned char *pixels, int width, int height, bool is_photo, int quality) {
+	wired_picture result = { NULL, 0, width, height };
+	GdkPixbuf *picture;
+	gchar *file = NULL, number[16];
+	gsize size = 0;
+	gboolean written;
+
+	if(width <= 0 || height <= 0 || width > G_MAXINT / 4)
+		return result;
+
+	picture = gdk_pixbuf_new_from_data(pixels, GDK_COLORSPACE_RGB, TRUE, 8, width, height, width * 4, NULL, NULL);
+	g_snprintf(number, sizeof(number), "%d", quality);
+	written = is_photo ? gdk_pixbuf_save_to_buffer(picture, &file, &size, "jpeg", NULL, "quality", number, NULL)
+		: gdk_pixbuf_save_to_buffer(picture, &file, &size, "png", NULL, NULL);
+
+	if(written && (result.bytes = (unsigned char *) malloc(size))) {
+		memcpy(result.bytes, file, size);
+		result.size = size;
+	}
+
+	g_free(file);
+	g_object_unref(picture);
 
 	return result;
 }

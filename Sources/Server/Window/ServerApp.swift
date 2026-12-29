@@ -47,7 +47,7 @@ private struct ServerView: View {
 			AccountsView(model: model, accounts: model.accounts)
 				.toggleStyle(.checkbox)
 		case .general: GeneralPage(model: model, config: model.config)
-		case .advanced: AdvancedPage(config: model.config)
+		case .advanced: AdvancedPage(config: model.config, accounts: model.accounts)
 		case .system: SystemPage(model: model, config: model.config)
 		case .log: LogView(log: model.log)
 		}
@@ -94,6 +94,7 @@ final class ServerDelegate: NSApplicationDelegate, TepApplicationDelegateInitial
 	let model: ServerModel
 
 	nonisolated init() {
+		AppLanguage.apply()
 		model = MainActor.assumeIsolated { ServerModel(prompter: AlertPrompter()) }
 	}
 
@@ -144,7 +145,7 @@ extension NSApplication {
 		let picture = Bundle.module.url(forResource: "com.zanka.WiredClassicServer", withExtension: "png")
 		#endif
 
-		return picture.flatMap(NSImage.init(contentsOf:)) ?? NSImage(size: .zero, flipped: false) { _ in false }
+		return picture.flatMap(NSImage.init(contentsOf:)) ?? NSImage()
 	}
 }
 

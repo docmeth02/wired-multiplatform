@@ -5,7 +5,7 @@ import SwiftUI
 final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializable {
 	struct Question: Identifiable {
 		enum Kind {
-			case quit(losesChanges: Bool, transferCount: Int)
+			case quit(losesChanges: Bool, losesPictures: Bool, transferCount: Int)
 			case password(any Error)
 		}
 
@@ -21,6 +21,7 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 	var question: Question?
 
 	nonisolated init() {
+		AppLanguage.apply()
 		model = MainActor.assumeIsolated { WindowModel() }
 	}
 
@@ -47,7 +48,7 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 	func applicationShouldTerminate(_ application: NSApplication) -> NSApplication.TerminateReply {
 		if model.app.mustConfirmEnd(of: model.app.sessions) {
 			question = Question(kind: .quit(losesChanges: model.app.sessions.contains { $0.hasUnsavedChanges },
-				transferCount: model.app.runningTransferCount))
+				losesPictures: model.app.sessions.contains(where: \.hasUnsentPictures), transferCount: model.app.runningTransferCount))
 
 			return .terminateLater
 		}
@@ -98,6 +99,11 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 	static func transferWarning(_ count: Int) -> String? {
 		count > 0 ? String(localized: "\(count) transfers are running and will be stopped.") : nil
 	}
+
+	/// What happens to pictures that were chosen for a message.
+	static func pictureWarning(_ losesPictures: Bool) -> String? {
+		losesPictures ? String(localized: "The pictures that you have not sent will be lost.") : nil
+	}
 }
 
 struct QuitQuestion: ViewModifier {
@@ -110,17 +116,18 @@ struct QuitQuestion: ViewModifier {
 				Button("Cancel", role: .cancel) { delegate.answer(question, quits: false) }
 			} message: { question in
 				switch question.kind {
-				case .quit(let losesChanges, let transferCount): Text(consequences(losesChanges: losesChanges, transferCount: transferCount))
+				case .quit(let losesChanges, let losesPictures, let transferCount):
+					Text(consequences(losesChanges: losesChanges, losesPictures: losesPictures, transferCount: transferCount))
 				case .password(let error): Text(error.fullDescription)
 				}
 			}
 	}
 
-	private func consequences(losesChanges: Bool, transferCount: Int) -> String {
+	private func consequences(losesChanges: Bool, losesPictures: Bool, transferCount: Int) -> String {
 		let loss = losesChanges ? String(localized: "The changes that are not saved will be lost.") :
 			String(localized: "Quitting will disconnect you from all servers.")
 
-		return [loss, AppDelegate.transferWarning(transferCount)].compactMap { $0 }.joined(separator: " ")
+		return [loss, AppDelegate.pictureWarning(losesPictures), AppDelegate.transferWarning(transferCount)].compactMap { $0 }.joined(separator: " ")
 	}
 
 	private var title: LocalizedStringKey {
@@ -143,6 +150,6 @@ struct QuitQuestion: ViewModifier {
 	}
 
 	private func isDestructive(_ question: AppDelegate.Question) -> Bool {
-		if case .quit(losesChanges: false, _) = question.kind { false } else { true }
+		if case .quit(losesChanges: false, losesPictures: false, _) = question.kind { false } else { true }
 	}
 }

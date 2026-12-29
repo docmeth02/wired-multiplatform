@@ -48,9 +48,14 @@ enum WCInstaller {
 		}
 	}
 
-	private static func fill(_ folder: String) throws {
-		let defaults = StoredFile.programFolder.appending(path: "Defaults")
+	/// The files of a new server.
+	private static let defaults = StoredFile.programFolder.appending(path: "Defaults")
 
+	static func defaultGroups() throws -> WCAccounts {
+		try WCAccounts(contentsOfFile: defaults.appending(path: "groups").path, type: .group)
+	}
+
+	private static func fill(_ folder: String) throws {
 		try StoredFile.createPrivateFolder(folder)
 		try StoredFile.createPrivateFolder(folder + "/etc")
 		try copyFolder(defaults.appending(path: "files"), to: folder + "/files")

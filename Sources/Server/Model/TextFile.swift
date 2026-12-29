@@ -26,6 +26,9 @@ class WCTextFile {
 
 	func isChangedOnDisk() -> Bool { (try? StoredFile.read(filePath)) != data }
 
+	/// Whether the user should know about a change on disk before saving.
+	func isChangedByOthers() -> Bool { isChangedOnDisk() }
+
 	func isChanged() -> Bool { false }
 
 	func lines(byApplyingChangesTo lines: [String]) throws -> [String] { lines }

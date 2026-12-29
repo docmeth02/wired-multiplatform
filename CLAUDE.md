@@ -13,15 +13,18 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 | Client | does what the Mac app 2.0 does, on both systems, except for the points under "Open". Packages: a ZIP of 140 MB for Windows, a Flatpak of 23 MB for Linux |
 | Server on Windows | `wired` runs there since pull request 6 of the `wired` repository, with line endings of Windows and letters like ü in its folder since pull request 7 |
 | App for the server | complete on both systems, also from its packages: a ZIP of 129 MB for Windows, a Flatpak of 23 MB for Linux |
-| `wired`, branch `libwired-windows` | v2.0-rc1 with the port and the pull requests 1 to 9. The submodule points to it |
+| `wired`, branch `libwired-windows` | v2.0-rc1 with the port and the pull requests 1 to 9. Pull request 10 brings 2.1 beta 1 to it, and the submodule on `preview-2` points to that |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 8 are accepted by its author; the rest follows in small ones |
 
-**Preview 1 is released** since 29 December 2026, tag `v2.0-preview1`. Its four packages were tried in new accounts, on Windows without administrator rights, and by the user. **Next:** what people report about it; the README, once the `wired` repository has its new one; then preview 2.
+**Preview 1 is released** since 29 December 2026, tag `v2.0-preview1`. Its four packages were tried in new accounts, on Windows without administrator rights, and by the user.
+
+**Preview 2 is in work** on the branch `preview-2`, with the sources of 2.1 beta 1. The server passes all of its tests on Windows and Linux with SQLite, and so does the model of the server app. Client and server app show all of their pages on both systems, also in German and dark. On Linux writing, menus, reactions, pictures, boards, profiles and changing the settings of the server were tried, on Windows all steps of the server app. **Next:** the menus of texts on Windows with a real mouse, the final review, then the packages. The README follows once the `wired` repository has its new one.
 
 ## Plan
 
 1. **Preview 1**, client and server together, on the sources of 2.0 RC 1: released. What people report comes first now. When the README of `wired` has been redone for 2.1, this one follows in the same style.
-2. **Preview 2:** Wired 1.2 (rfc4), the sources of 2.1 beta 1 are there since 29 December (tag `v2.1-beta1`): boards, stored history, pictures and formatting. The server will need SQLite on Windows. Accounts and other administration in the client follow.
+2. **Preview 2:** Wired 1.2 (rfc4) with the sources of 2.1 beta 1 (tag `v2.1-beta1`): boards, stored history, pictures, formatting, and all of the administration in the client.
+3. **Later:** resetting the server in its app, signing for Windows, a service of Windows.
 
 ### Release
 
@@ -48,7 +51,9 @@ The client finds newer versions through the releases of this repository.
 - **Closing a socket** wakes no thread that waits for it on Windows; `wi_windows_cancel()` does that.
 - **TepUI:** our fork is synced with its author at set times. Nothing of `libwired` goes into it.
 - **Shared sources** in `wired/WiredMac` and `wired/WiredServer` are used unchanged; what is different is in `Sources`. The Objective-C classes of `WiredServer` have counterparts with the same names in `Sources/Server`.
-- **Transcript:** written new, prepared for replies, reactions, pictures and older messages.
+- **Transcript:** written new, also for replies, reactions, pictures and older messages.
+- **Input field:** the editor of TepUI with the formatting of the shared model. The marks of lists and quotations stand beside the text and are no part of it. Pasted text loses its formatting. One picker for emoji of our own, since the systems have none that an application can open.
+- **Pictures** are decoded by the system (`Sources/CPictures`), except for the frames of a GIF, which `Sources/Modules/ImageIO` does itself. Everything there takes damaged files.
 - **Passwords** are in the Credential Manager on Windows and the Secret Service on Linux, each with the server and login it belongs to, so that it never goes to another one.
 - **Systems:** Windows 11 on Intel/AMD, Windows 10 without promises. Linux as a Flatpak, not on Flathub. Native look on each.
 - **Signing:** the ZIP is unsigned at first, then an application to SignPath.
@@ -59,6 +64,7 @@ The client finds newer versions through the releases of this repository.
 
 ## Open
 
+- The server app doesn't offer to reset the server, as the Mac app does.
 - Missing in the client: previews of RTF and PDF, dragging files, columns that can be made wider, `/exec` on Windows, opening `wired://` links.
 - Servers in the network are only looked for with IPv4 on the interface that the system prefers. With Hyper-V, WSL, Docker or a VPN the list may stay empty.
 - An upload of a folder from Windows takes `desktop.ini` and `Thumbs.db` along.
@@ -88,6 +94,7 @@ The client finds newer versions through the releases of this repository.
 | `Sources/Portable` | Counterparts of the files that only wrap macOS |
 | `Sources/Linux`, `Sources/Windows` | What of the C library and the folders is different there |
 | `Sources/Modules` | Small modules with the names of Apple's, so that shared sources need no `#if` |
+| `Sources/CRights` | Which rights an account has, with the source of the server |
 | `Sources/CPasswords`, `CPictures`, `CFileManager`, `CDialogs`, `CServer`, `CWired` | Services of both systems in C: password stores, reading pictures, showing a file, dialogs, files and processes of the server, `libwired` |
 | `Sources/Texts`, `Sources/Server/Texts` | Texts that the catalogues of the Mac apps lack, in five languages |
 | `packages` | Icons, version, and what the Flatpak is made of |
@@ -95,7 +102,7 @@ The client finds newer versions through the releases of this repository.
 
 ## Building
 
-A checkout of TepUI, branch `wired` of our fork, belongs beside this one; `TEPUI` is its folder. Without it only the core is built. `WIRED_PROGRAM=server` chooses the server app.
+A checkout of TepUI, branch `wired` of our fork, belongs beside this one; `TEPUI` is its folder. With `WIRED_CORE=1` only what has no window is built, for tests. `WIRED_PROGRAM=server` chooses the server app.
 
 On Linux the packages of the `Dockerfile` are needed:
 

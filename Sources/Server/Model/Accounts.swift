@@ -1,3 +1,4 @@
+import CRights
 import Foundation
 
 enum WCAccountType: Sendable {
@@ -6,21 +7,32 @@ enum WCAccountType: Sendable {
 
 let WCAccountUser = WCAccountType.user, WCAccountGroup = WCAccountType.group
 
+/// What an account may do beyond its privileges. The values are those of the server.
+enum WCRightSetting: Int32, Sendable {
+	case derived = -1, denied, given
+}
+
+let WCRightDerived = WCRightSetting.derived, WCRightDenied = WCRightSetting.denied, WCRightGiven = WCRightSetting.given
+
 /// A line of the files users or groups.
 final class WCAccount {
 	private static let fieldCount = 26
+	/// What comes after the folder has a name, see wired/wired/identities.c.
+	private static let namedFieldsStart = 27
+	private static let identityKey = "id=", rightsKey = "rights="
 
 	private var fields: [String]
 	fileprivate var savedFields: [String]?
 	private var kind: WCAccountType
+	private let identityKind: WCAccountType
 
 	init(record: String, type: WCAccountType) {
-		kind = type
+		(kind, identityKind) = (type, type)
 		fields = Self.fields(of: record, type: type)
 	}
 
 	init!(name: String, type: WCAccountType) {
-		kind = type
+		(kind, identityKind) = (type, type)
 		fields = Self.fields(of: "", type: type)
 		setName(name)
 		setGetUserInfo(true)
@@ -64,18 +76,26 @@ final class WCAccount {
 
 	func isChanged() -> Bool { fields != savedFields }
 
-	func record() -> String! { record(of: fields) }
+	/// A user that becomes a group, or the reverse, is another account, for which the server chooses the identity.
+	func record() -> String! {
+		record(of: kind == identityKind ? fields : fields.enumerated().filter {
+			$0.offset < Self.namedFieldsStart || !$0.element.hasPrefix(Self.identityKey)
+		}.map(\.element))
+	}
 
 	func record(byApplyingChangesTo record: String) -> String {
 		var new = Self.fields(of: record, type: kind)
 
-		for (index, saved) in (savedFields ?? []).enumerated() where fields[index] != saved {
-			// The line can have become shorter meanwhile, which only matters beyond the known fields.
-			while new.count <= index {
-				new.append("0")
-			}
-
+		for index in 0..<Self.fieldCount where savedFields.map({ $0[index] != fields[index] }) == true {
 			new[index] = fields[index]
+		}
+
+		for right in Self.rights {
+			let setting = setting(ofRight: right)
+
+			if setting != Self.setting(of: right, in: savedFields ?? []) {
+				Self.set(setting, of: right, in: &new)
+			}
 		}
 
 		return self.record(of: new)
@@ -83,6 +103,76 @@ final class WCAccount {
 
 	func compareName(_ other: WCAccount) -> ComparisonResult {
 		fields[0].compare(other.fields[0], options: [.caseInsensitive, .numeric])
+	}
+
+	// MARK: - Named fields
+
+	private static func index(of key: String, in fields: [String]) -> Int? {
+		fields.indices.dropFirst(namedFieldsStart).first { fields[$0].hasPrefix(key) }
+	}
+
+	/// The server gives one to each account. It tells apart those that had the same name one after another.
+	var savedIdentity: String? {
+		savedFields.flatMap { fields in Self.index(of: Self.identityKey, in: fields).map { fields[$0] } }
+	}
+
+	/// The server completes a short record then.
+	fileprivate static func hasOnlyGotIdentity(_ line: String, _ newLine: String, type: WCAccountType) -> Bool {
+		let index = type == .group ? namedFieldsStart - 2 : namedFieldsStart
+		let new = newLine.components(separatedBy: ":")
+		var fields = line.components(separatedBy: ":")
+
+		guard new.count > index, new[index].hasPrefix(identityKey) else { return false }
+
+		fields += Array(repeating: "", count: max(index - fields.count, 0))
+		fields.insert(new[index], at: index)
+
+		return fields == new
+	}
+
+	/// All that the server knows, by their names in the file.
+	private nonisolated(unsafe) static let rules = withUnsafeBytes(of: wd_right_rules) { Array($0.bindMemory(to: wd_right_rule_t.self)) }
+	static let rights = rules.map { String(cString: $0.name) }
+
+	/// Those that are set, as "name=1" and "name=0" with spaces between.
+	private static func rights(in fields: [String]) -> String {
+		index(of: rightsKey, in: fields).map { String(fields[$0].dropFirst(rightsKey.count)) } ?? ""
+	}
+
+	private static func setting(of right: String, in fields: [String]) -> WCRightSetting {
+		WCRightSetting(rawValue: Int32(wd_right_setting(rights(in: fields), right).rawValue)) ?? .derived
+	}
+
+	/// The field stays without a right, so that those behind it keep their place.
+	private static func set(_ setting: WCRightSetting, of right: String, in fields: inout [String]) {
+		guard setting != Self.setting(of: right, in: fields),
+			let rights = wd_right_settings_by_setting(rights(in: fields), right, wd_right_setting_t(numericCast(setting.rawValue))) else { return }
+
+		defer { free(rights) }
+
+		let field = rightsKey + String(cString: rights)
+
+		if let index = index(of: rightsKey, in: fields) {
+			fields[index] = field
+		} else {
+			fields += Array(repeating: "", count: max(namedFieldsStart - fields.count, 0)) + [field]
+		}
+	}
+
+	func setting(ofRight right: String) -> WCRightSetting { Self.setting(of: right, in: fields) }
+	func setSetting(_ setting: WCRightSetting, ofRight right: String) { Self.set(setting, of: right, in: &fields) }
+
+	/// The server tells members and guests apart like this.
+	static func isMember(withName name: String, hasPassword: Bool) -> Bool {
+		hasPassword && name != "guest"
+	}
+
+	/// Whether the account has it as long as it is not set.
+	func derivesRight(_ right: String, isMember: Bool) -> Bool {
+		var privileges = wd_right_privileges_t(clear_news: clearNews(), create_accounts: createAccounts(), edit_accounts: editAccounts(),
+			elevate_privileges: elevatePrivileges(), kick_users: kickUsers(), ban_users: banUsers())
+
+		return Self.rights.firstIndex(of: right).map { index in withUnsafePointer(to: Self.rules[index]) { wd_right_is_derived($0, &privileges, isMember) } } ?? false
 	}
 
 	// MARK: - Fields
@@ -188,7 +278,7 @@ final class WCAccount {
 final class WCAccounts: WCTextFile {
 	private let type: WCAccountType
 	private var all: [WCAccount] = []
-	private var deletedNames: Set<String> = []
+	private var deletedAccounts: [(name: String, identity: String?)] = []
 
 	init(contentsOfFile path: String, type: WCAccountType) throws {
 		self.type = type
@@ -217,7 +307,7 @@ final class WCAccounts: WCTextFile {
 		guard let index = all.firstIndex(where: { $0 === account }) else { return }
 
 		if let name = account.savedName {
-			deletedNames.insert(name)
+			deletedAccounts.append((name, account.savedIdentity))
 		}
 
 		account.isSaved = false
@@ -256,25 +346,37 @@ final class WCAccounts: WCTextFile {
 	}
 
 	override func isChanged() -> Bool {
-		!deletedNames.isEmpty || all.contains { $0.isChanged() }
+		!deletedAccounts.isEmpty || all.contains { $0.isChanged() }
 	}
 
 	override func lines(byApplyingChangesTo lines: [String]) throws -> [String] {
-		// The last one counts if the file has the same name twice.
-		var changes = Dictionary(all.filter { $0.isSaved && $0.isChanged() }.map { ($0.savedName!, $0) }) { $1 }
-		var result: [String] = []
+		var deletedLines: Set<Int> = []
+		var changes: [Int: WCAccount] = [:]
+		var newRecords: [String] = []
 
-		for line in lines {
-			let name = Self.name(of: line)
+		for (name, identity) in deletedAccounts {
+			if let index = try index(of: name, identity: identity, in: lines) {
+				deletedLines.insert(index)
+			}
 
-			if let name, deletedNames.contains(name) { continue }
-
-			result.append(name.flatMap { changes.removeValue(forKey: $0) }?.record(byApplyingChangesTo: line) ?? line)
+			// Without an identity, others with the name can't be told apart, and would take its place.
+			if identity == nil {
+				deletedLines.formUnion(lines.indices.filter { Self.name(of: lines[$0]) == name })
+			}
 		}
 
-		// What another program has deleted but was changed here is still wanted.
-		result += changes.sorted { $0.key < $1.key }.map { $0.value.record() }
-		result += all.filter { !$0.isSaved }.map { $0.record() }
+		for account in all where !account.isSaved || account.isChanged() {
+			// What another program has deleted but was changed here is still wanted.
+			if let name = account.savedName, let index = try index(of: name, identity: account.savedIdentity, in: lines) {
+				changes[index] = account
+			} else {
+				newRecords.append(account.record())
+			}
+		}
+
+		let result = lines.indices.filter { !deletedLines.contains($0) }.map { index in
+			changes[index]?.record(byApplyingChangesTo: lines[index]) ?? lines[index]
+		} + newRecords
 
 		if let name = duplicateName(in: result) {
 			throw serverError(String(localized: "The name \"\(name)\" is already in use"), type == .group
@@ -283,6 +385,47 @@ final class WCAccounts: WCTextFile {
 		}
 
 		return result
+	}
+
+	/// An account that another program has renamed is still the same. If only others have its name now, the changes were not
+	/// meant for them. Without an identity, as in the files of older servers, only the name counts.
+	private func index(of name: String, identity: String?, in lines: [String]) throws -> Int? {
+		var renamedIndex: Int?
+		var isReplaced = false
+
+		for (index, line) in lines.enumerated() where Self.name(of: line) != nil {
+			let account = WCAccount(record: line, type: type)
+
+			account.isSaved = true
+
+			let isSame = identity == nil || account.savedIdentity == identity
+
+			if account.name() == name {
+				if isSame { return index }
+
+				isReplaced = true
+			} else if identity != nil, isSame, renamedIndex == nil {
+				renamedIndex = index
+			}
+		}
+
+		if isReplaced {
+			throw serverError(String(localized: "The name \"\(name)\" belongs to another account now"),
+				String(localized: "Another program has replaced the account since it was read. Nothing was saved. To see the current accounts, save again and discard your changes."))
+		}
+
+		return renamedIndex
+	}
+
+	/// The server gives an identity to each new account, which is nothing that the user has to decide about.
+	override func isChangedByOthers() -> Bool {
+		guard isChangedOnDisk() else { return false }
+
+		guard let current = try? WCAccounts(contentsOfFile: path(), type: type) else { return true }
+
+		let old = lines(), new = current.lines()
+
+		return old.count != new.count || zip(old, new).contains { $0 != $1 && !WCAccount.hasOnlyGotIdentity($0, $1, type: type) }
 	}
 
 	/// The server only uses the first of two accounts with the same name, so none may be added next to one that another
@@ -294,7 +437,7 @@ final class WCAccounts: WCTextFile {
 	}
 
 	override func didSave() {
-		deletedNames = []
+		deletedAccounts = []
 		all.forEach { $0.isSaved = true }
 	}
 }

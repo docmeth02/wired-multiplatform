@@ -23,4 +23,12 @@ bool	wired_dialog_ask_passwords(const char *title, const char *text, const char 
 /* The path that the user chooses, to be freed, or NULL. It begins in the folder, if there is one. */
 char *	wired_dialog_choose_path(wired_dialog_kind kind, const char *folder, const char *name);
 
+/* What the user is doing, for lists that a click opens something in, but not a key. */
+typedef struct {
+	bool	is_key;
+	bool	has_control;
+} wired_input;
+
+wired_input	wired_last_input(void);
+
 #endif

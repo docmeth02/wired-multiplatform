@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-The version number is that of the Mac apps it is made from, plus "preview". The preview has what Wired Classic 2.0 for the Mac has, except for this:
+The version number is that of the Mac apps it is made from, plus "preview". The preview has what Wired Classic 2.1 beta 1 for the Mac has, except for this:
 
 | Missing in the client | |
 |---|---|
@@ -12,6 +12,10 @@ The version number is that of the Mac apps it is made from, plus "preview". The 
 | Opening `wired://` links from other programs | Type the address |
 | `/exec` in the chat, on Windows | |
 | Selecting text over several messages | "Copy" in the menu of a message takes all of it |
+| Pasting formatted text into a message | It is pasted as plain text; format it with the menu or the shortcuts |
+| Pasting several pictures at once | Paste them one after the other, or choose them with the button |
+
+The server app can't reset the server yet, as the one for the Mac does.
 
 Servers in your network are only found with IPv4. With Hyper-V, WSL, Docker or a VPN the list may stay empty; the address works anyway.
 
@@ -24,8 +28,10 @@ Servers in your network are only found with IPv4. With Hyper-V, WSL, Docker or a
 
 The reason is the encryption: the original programs only know TLS 1.0, which is outdated.
 
+Boards, the stored chat, formatted text, pictures and reactions need version 2.1 on both sides. With a server or client of version 2.0 everything else works as before.
+
 **This is not the other Wired 2.0.** The programs called Wired 2.0 and 2.5 have a completely different protocol and can't connect to these ones.
 
 ## What comes next
 
-Preview 2 brings what the next version for the Mac brings: boards, a history of the chat on the server, and pictures and formatting in it.
+First what people report about this preview, and the gaps above. Then the next versions follow those for the Mac.

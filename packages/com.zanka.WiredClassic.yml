@@ -29,6 +29,7 @@ modules:
       - install -Dm644 com.zanka.WiredClassic.desktop -t /app/share/applications
       - install -Dm644 com.zanka.WiredClassic.metainfo.xml -t /app/share/metainfo
       - install -Dm644 com.zanka.WiredClassic.png -t /app/share/icons/hicolor/128x128/apps
+      - install -Dm644 icons/hicolor/symbolic/apps/*.svg -t /app/share/icons/hicolor/symbolic/apps
     sources:
       - type: dir
         path: .

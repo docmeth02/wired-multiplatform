@@ -9,6 +9,7 @@ struct WindowApp: App {
 			MainView(model: delegate.model.app)
 				.modifier(QuitQuestion(delegate: delegate))
 				.modifier(UploadDialog())
+				.modifier(EmojiPicking())
 				.modifier(PreviewWindows(previews: delegate.model.app.previews))
 				.modifier(UpdateNotice(updates: delegate.model.updates))
 		}
@@ -51,7 +52,7 @@ final class WindowModel {
 
 		updates = Updates(defaults: defaults)
 		app = AppModel(settings: Settings(defaults: defaults), certificates: CertificateStore(applicationID: id),
-			passwords: Keychain(service: id), eventPresenter: presenter, connectsAtStart: true)
+			passwords: Keychain(service: id), pictureCache: PictureCache(folder: PictureCache.usualFolder), eventPresenter: presenter, connectsAtStart: true)
 		presenter.open = { [app] page in app.open(page) }
 	}
 
@@ -93,21 +94,17 @@ final class WindowModel {
 		for number in 0..<count {
 			let text = "Line \(number) 🐧 with a link to https://github.com/docmeth02/wired and enough text that some of the lines need a second row in a window of this width"
 
-			_ = chat.receive(Chat.Line(userID: chat.people[number % chat.people.count].id, text: text, isAction: number % 10 == 9))
+			_ = chat.receive(Chat.Line(userID: chat.people[number % chat.people.count].id, text: FormattedText(text), isAction: number % 10 == 9))
 		}
 	}
 }
 
 private extension SessionPage {
 	init(named name: String) {
-		switch name {
-		case "Messages": self = .messages
-		case "News": self = .news
-		case "Files": self = .files
-		case "Search": self = .search
-		case "Transfers": self = .transfers
-		case "Accounts": self = .accounts
-		default: self = .chat
-		}
+		let pages: [String: SessionPage] = ["Messages": .messages, "News": .news, "Boards": .boards, "Files": .files, "Search": .search,
+			"Transfers": .transfers, "Accounts": .accounts, "Codes": .codes, "Pages": .pages, "Applications": .applications, "Connects": .connects,
+			"NewFiles": .newFiles, "ServerSettings": .serverSettings, "Monitor": .monitor, "EventLog": .eventLog]
+
+		self = pages[name] ?? .chat
 	}
 }

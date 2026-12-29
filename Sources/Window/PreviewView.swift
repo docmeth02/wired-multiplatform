@@ -42,21 +42,34 @@ struct PreviewView: View {
 
 	var body: some View {
 		let preview = id.flatMap { previews[$0] }
+		let title = preview?.title ?? ""
 
 		// The name of the file is the title of the page.
 		NavigationStack {
-			page(named: preview?.url.lastPathComponent ?? "")
-				.frame(maxWidth: .infinity, maxHeight: .infinity)
-				.navigationTitle(Text(verbatim: preview?.url.lastPathComponent ?? ""))
+			Group {
+				if case .picture(let picture, let shown, let isPrivate, let settings) = preview?.content {
+					PictureViewer(picture: picture, shown: shown, isPrivate: isPrivate, settings: settings)
+				} else {
+					page(named: title)
+				}
+			}
+			.frame(maxWidth: .infinity, maxHeight: .infinity)
+			.navigationTitle(Text(verbatim: title))
 		}
 		.onExitCommand { dismiss() }
 		.task {
-			content = if let preview { await Self.load(preview.url, as: preview.kind) } else { Content.none }
+			guard case .file(let url, let kind) = preview?.content else {
+				content = Content.none
+
+				return
+			}
+
+			content = await Self.load(url, as: kind)
 			hasFocus = true
 
 			// It may have been closed while the file was read, and Windows removes no open file.
 			if let preview, previews[preview.id] == nil {
-				Transfers.removePreview(in: preview.url.deletingLastPathComponent())
+				Transfers.removePreview(in: url.deletingLastPathComponent())
 			}
 		}
 		.onDisappear {

@@ -363,3 +363,17 @@ end:
 
 	return result;
 }
+
+
+/* The list changes its selection while the key is still down. */
+wired_input wired_last_input(void) {
+	wired_input	input = { false, (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 };
+
+	for(int key = VK_PRIOR; key <= VK_DOWN && !input.is_key; key++)
+		input.is_key = (GetAsyncKeyState(key) & 0x8000) != 0;
+
+	for(int key = '0'; key <= 'Z' && !input.is_key; key++)
+		input.is_key = (GetAsyncKeyState(key) & 0x8000) != 0;
+
+	return input;
+}

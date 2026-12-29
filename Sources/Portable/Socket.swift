@@ -131,6 +131,13 @@ final class Socket: Sendable {
 		}
 	}
 
+	/// Whether the server has said that it ends the connection. Not all servers do that.
+	var isEndedByServer: Bool {
+		withLibwired {
+			state.withLockUnchecked { $0.socket }.map { wi_socket_is_ended_by_peer($0) != 0 } ?? false
+		}
+	}
+
 	func write(_ string: String) {
 		try? write(Data(string.utf8), timeout: Self.writeTimeout)
 	}

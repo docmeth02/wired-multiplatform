@@ -31,6 +31,8 @@ struct FileTable: View {
 	let selection: Set<String>
 	let select: (Set<String>) -> Void
 	let actions: FileActions
+	/// The files that get a mark.
+	var newPaths: Set<String> = []
 	/// `nil` for the results of a search.
 	var folder: Folder?
 	/// Called with the direction when an arrow key leads to the next or previous column.
@@ -63,7 +65,7 @@ struct FileTable: View {
 	private func list(of files: [RemoteFile], widths: [FileOrder.Column: CGFloat]) -> some View {
 		List(selection: Binding(get: { selection }, set: { select($0) })) {
 			ForEach(files, id: \.path) { file in
-				FileRow(file: file, columns: columns, widths: widths)
+				FileRow(file: file, isNew: newPaths.contains(file.path), columns: columns, widths: widths)
 					.tag(file.path)
 					.listRowInsets(EdgeInsets(top: 3, leading: Self.rowMargin, bottom: 3, trailing: Self.rowMargin))
 					.listRowSeparator(.hidden)
@@ -173,6 +175,7 @@ private final class SortedFiles {
 
 private struct FileRow: View {
 	let file: RemoteFile
+	let isNew: Bool
 	let columns: [FileOrder.Column]
 	let widths: [FileOrder.Column: CGFloat]
 
@@ -199,6 +202,14 @@ private struct FileRow: View {
 				.lineLimit(1)
 				.truncationMode(.middle)
 				.frame(maxWidth: .infinity, alignment: .leading)
+
+			if isNew {
+				Image(systemName: "circle.fill")
+					.font(.system(size: 6))
+					.foregroundStyle(.tint)
+					.help("New since your last visit")
+					.accessibilityLabel("New")
+			}
 
 			if columns.count == 1, file.isFolder {
 				Image(systemName: "chevron.right")
