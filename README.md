@@ -31,7 +31,14 @@ Chat, news and file sharing on your own server. No cloud, no company in between,
 
 ## Download
 
-**The first preview is almost there.** It will be on the page [Releases](https://github.com/docmeth02/wired-multiplatform/releases), for Windows as a ZIP file and for Linux as a Flatpak.
+**Wired Classic 2.0 preview 1**
+
+| | Windows | Linux |
+|---|---|---|
+| **Wired Classic** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.0-preview1/Wired-Classic-2.0-preview1-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.0-preview1/Wired-Classic-2.0-preview1-linux.flatpak) |
+| **Wired Classic Server** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.0-preview1/Wired-Classic-Server-2.0-preview1-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.0-preview1/Wired-Classic-Server-2.0-preview1-linux.flatpak) |
+
+How to install them: [Windows](docs/windows.md), [Linux](docs/linux.md), [your own server](docs/server.md). What is new and what doesn't work yet is on the page [Releases](https://github.com/docmeth02/wired-multiplatform/releases).
 
 | | Needs |
 |---|---|

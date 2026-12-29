@@ -16,13 +16,11 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 | `wired`, branch `libwired-windows` | v2.0-rc1 with the port and the pull requests 1 to 8. The submodule points to the branch `server-windows-review` of pull request 9, which has the fixes of the final review |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 8 are accepted by its author; the rest follows in small ones |
 
-**Next:** the four packages of preview 1 are built and were tried in new accounts, on Windows without administrator rights. They are in `local/`. The user has tried and approved all four on 29 December. The release waits for their word.
+**Preview 1 is released** since 29 December 2026, tag `v2.0-preview1`. Its four packages were tried in new accounts, on Windows without administrator rights, and by the user. **Next:** what people report about it, then preview 2.
 
 ## Plan
 
-1. **Preview 1**, client and server together, on the sources of 2.0 RC 1:
-   1. The final review and a round with testers. All tests pass with v2.0-rc1.
-   2. The release, see below.
+1. **Preview 1**, client and server together, on the sources of 2.0 RC 1: released. What people report comes first now.
 2. **Preview 2:** Wired 1.2 (rfc4), once the sources of the 2.1 beta are there: boards, stored history, pictures and formatting. The server will need SQLite on Windows. Accounts and other administration in the client follow.
 
 ### Release
