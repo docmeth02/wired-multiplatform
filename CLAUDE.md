@@ -27,11 +27,11 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 | Passwords | in the Credential Manager on Windows and the Secret Service on Linux (`Sources/CPasswords`), each with the server and login it belongs to, so that it never goes to another one. `WiredProbe passwords` checks it; on Windows only in the session of the desktop, since there is no Credential Manager through SSH |
 | `wired`, branch `libwired-windows` | v2.0-beta3, the port, and the fixes of pull requests 1 to 4, all merged. Pull request 5 is open |
 
-**Next:** the round of the user and their friend in step 12 of preview 1.
+**Next:** the round of the user and their friend in step 12 of preview 1, which has begun, and the server beside it (see 3 below).
 
 ## Plan
 
-Goal: the client on Windows and Linux. The server follows as a preview of its own after preview 1 of the client, see below; until then no work on it. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
+Goal: the client on Windows and Linux. The server follows as a preview of its own, see below; work on it began on 29 December 2026. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
 
 1. **Trial on Windows**, with the sources of v2.0-beta2. *Passed on 28 December 2026*. The steps:
    1. *Done.* Swift loads `libwired` as a DLL built with MinGW.
@@ -58,7 +58,12 @@ Goal: the client on Windows and Linux. The server follows as a preview of its ow
 3. **Server preview 1** (the user's word of 28 December 2026): the server of the 2.0 beta, before the features of Wired 1.2. Two parts:
    - `wired` on Windows. The port of `libwired` is a start, but leaves out what only servers need. To find out first: signals (they reload the settings and end the server), running in the background, rights of files and links in the shared folder, names that Windows doesn't allow, waiting for several sockets at once, and the server tests on Windows. On Linux it runs already.
    - An app like Wired Server on the Mac, for both systems. Its views are SwiftUI, but its model is written in Objective-C and has to be written again.
-   To decide with the user when it begins: a service of Windows or only while somebody is signed in, and whether the app comes with the first preview.
+   Decided with the user on 29 December 2026:
+   - *Running:* as the user who is signed in, on both systems; built so that a service of Windows can follow without moving data. The server goes on when the app is closed. On Windows an icon beside the clock shows it, opens the app and stops the server; on Linux there is none. Starting at login is a switch, off at first. On Linux the app runs a server of its own, not the service of the package.
+   - *Files:* characters that Windows doesn't allow are stored as others that stand for them and turned back for clients. Shared files are in the data folder at first, with a button that opens it. Shortcuts (`.lnk`) are never followed, since a client could upload one that points anywhere. Data of a server on another system is not imported yet, only described.
+   - *Beyond the Mac app:* a switch that keeps the PC awake while the server runs, and a button that shares further folders through links.
+   - *Packages:* Wired Classic Server, a ZIP of its own, and a Flatpak that may use the home folder and attached drives. `trackerd` stays on Linux and the Mac.
+   - *Order:* the server with its tests on Windows first, then the app. The user and their friend get both together after the final review, nothing before. Changes to `wired` are pull requests against `libwired-windows`; those to TepUI go to its author in small batches without asking each time.
 4. **Preview 2 of the client:** Wired 1.2 (rfc4), once the sources of the 2.1 beta are there: move the submodule to them, add boards, stored history, pictures and formatting. Then the MVP is complete. Accounts and other administration follow.
 
 **Stop rule:** if TepUI fails on Windows, first extend it in our fork or write the transcript as a native WinUI view inside it. If the goals are still not met, the project stops. There is no fixed limit.
@@ -95,7 +100,6 @@ Goal: the client on Windows and Linux. The server follows as a preview of its ow
 - On Linux a few pixels of a text that has moved can stay behind, such as the dots of an "Ü", with both renderers of GTK. Seen on a virtual screen.
 - The menu of a person closes when somebody comes or goes meanwhile.
 - The emoji panel of Windows is not tested.
-- The client tells servers that it runs on macOS until pull request 5 in `wired` is merged.
 - Links with `wired://` don't open the application yet.
 
 ## Rules
