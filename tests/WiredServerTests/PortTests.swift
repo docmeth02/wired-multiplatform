@@ -1,5 +1,8 @@
 import Foundation
 import XCTest
+#if os(Windows)
+import WinSDK
+#endif
 
 @testable import WiredServerKit
 
@@ -14,9 +17,11 @@ final class PortTests: ServerAppTestCase {
 			XCTAssertTrue(manager.fileExists(atPath: path(name)), name)
 		}
 
+		#if !os(Windows)
 		for (name, mode) in [("", 0o700), ("etc", 0o700), ("users", 0o600), ("etc/wired.conf", 0o600)] {
 			XCTAssertEqual(try manager.attributesOfItem(atPath: path(name))[.posixPermissions] as? Int, mode, name)
 		}
+		#endif
 	}
 
 	/// What was in the place of the data folder may belong to the user.
@@ -93,6 +98,40 @@ final class PortTests: ServerAppTestCase {
 		XCTAssertNil(NSImage(contentsOfFile: path("users")), "no picture")
 	}
 
+	#if os(Windows)
+	/// The registry is that of the user, but not the key that Windows reads.
+	func testCommandAtLogin() async throws {
+		let key = #"Software\WiredServerTests-"# + UUID().uuidString
+
+		defer { _ = key.withCString(encodedAs: UTF16.self) { RegDeleteKeyW(HKEY_CURRENT_USER, $0) } }
+
+		XCTAssertNil(LoginItem.registered(in: key))
+		try LoginItem.register(#""C:\a b\wired.exe" ü"#, in: key)
+		XCTAssertEqual(LoginItem.registered(in: key), #""C:\a b\wired.exe" ü"#)
+		try LoginItem.register(nil, in: key)
+		try LoginItem.register(nil, in: key)
+		XCTAssertNil(LoginItem.registered(in: key))
+
+		XCTAssertEqual(LoginItem.quoted(#"C:\a b"#), #""C:\a b""#)
+		XCTAssertEqual(LoginItem.quoted(#"C:\a\"#), #""C:\a\\""#)
+		XCTAssertEqual(LoginItem.quoted(#"a\"b"#), #""a\\\"b""#)
+	}
+
+	/// The same file has the same name for the lock, whatever the path to it looks like.
+	func testPaths() async throws {
+		try WCInstaller.installDefaults()
+		XCTAssertEqual(WCExpandWiredPath(#"C:\Folder\file"#), "C:/Folder/file")
+		XCTAssertEqual(WCExpandWiredPath(#"etc\wired.conf"#), path("etc/wired.conf"))
+		XCTAssertEqual(try StoredFile.folder(of: path("ETC/Wired.conf")), try StoredFile.folder(of: path("etc/wired.conf")))
+		XCTAssertEqual(try StoredFile.folder(of: path("etc/new")), try StoredFile.folder(of: path("etc/wired.conf")))
+
+		let lock = try StoredFile.Lock(folder: path("etc"), until: Date())
+
+		XCTAssertThrowsError(try StoredFile.Lock(folder: path("ETC"), until: Date())) { XCTAssertTrue($0 is StoredFile.Locked) }
+		lock.unlock()
+		try StoredFile.Lock(folder: path("etc"), until: Date()).unlock()
+	}
+	#else
 	/// The desktop reads the command with rules of its own.
 	func testCommandAtLogin() async throws {
 		try WCInstaller.installDefaults()
@@ -113,6 +152,7 @@ final class PortTests: ServerAppTestCase {
 		XCTAssertThrowsError(try LoginItem.set(true))
 		XCTAssertFalse(LoginItem.isOn)
 	}
+	#endif
 
 	func testSharedFolders() async throws {
 		let model = try await openModel()

@@ -94,7 +94,7 @@ class AgentTest(unittest.TestCase):
     def is_there(self):
         try:
             self.connect().close()
-        except OSError:
+        except (FileNotFoundError, ConnectionRefusedError):
             return False
         return True
 
@@ -143,9 +143,15 @@ class AgentTest(unittest.TestCase):
     def test_after_a_crash(self):
         self.start()
         self.wait_started()
-        os.kill(self.status()[0], signal.SIGTERM if WINDOWS else signal.SIGKILL)    # ends it at once on Windows
+        if WINDOWS:
+            system.kernel32.OpenProcess.restype = system.ctypes.c_void_p
+            server = system.ctypes.c_void_p(system.kernel32.OpenProcess(1, False, self.status()[0]))
+            system.kernel32.TerminateProcess(server, system.ctypes.c_uint32(0xC0000005))
+            system.kernel32.CloseHandle(server)
+        else:
+            os.kill(self.status()[0], signal.SIGKILL)
         self.wait(lambda: not self.is_there)
-        self.assertEqual("exit 15\n" if WINDOWS else "signal 9\n", self.read("agent.result"))
+        self.assertEqual("crash 3221225477\n" if WINDOWS else "signal 9\n", self.read("agent.result"))
         if not WINDOWS:
             self.write("agent", "")     # what a crash of the agent leaves
         self.assertTrue(self.start())
@@ -157,8 +163,8 @@ class AgentTest(unittest.TestCase):
         server = self.status()[0]
         if WINDOWS:
             self.agents[0].kill()
-            self.wait(lambda: str(server) not in subprocess.run(["tasklist", "/fi", "pid eq %d" % server, "/fo", "csv", "/nh"],
-                                                                capture_output=True, text=True, errors="replace").stdout)
+            self.wait(lambda: '"%d"' % server not in subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, check=True,
+                                                                    text=True, errors="replace").stdout)
         else:
             with open("/proc/%d/stat" % server) as file:
                 os.kill(int(file.read().rpartition(")")[2].split()[1]), signal.SIGKILL)

@@ -6,16 +6,10 @@
 
 #define _WIN32_WINNT 0x0A00
 
-#include <winsock2.h>
-#include <ws2tcpip.h>
+#include "../CServer/windows.h"
 
-#include <iphlpapi.h>
 #include <sddl.h>
 #include <shellapi.h>
-#include <stdio.h>
-#include <stdlib.h>
-
-#include "../CServer/windows.h"
 
 #define LOCK_FILE			L"agent.lock"
 #define RESULT_FILE			L"agent.result"
@@ -52,41 +46,27 @@ static const menu_texts	texts[] = {
 static PROCESS_INFORMATION	server;
 static char					program[WIRED_IDENTITY_SIZE] = "-";
 static UINT					taskbar_message;
+static HICON				icon_image;
+static bool					is_icon_shown;
+/* held while a command is answered */
+static SRWLOCK				answer_lock = SRWLOCK_INIT;
 
-/* The lowest port at which a process listens, or 0 if there are fewer than two. */
-static int listening_port(DWORD process) {
-	static const ULONG	families[] = { AF_INET, AF_INET6 };
-	int					lowest = 0, highest = 0;
+static void add_port(DWORD process, int port, void *context) {
+	int		*ports = context;
 
-	for(size_t i = 0; i < 2; i++) {
-		void	*table = NULL;
-		ULONG	size = 0;
-		DWORD	error;
-
-		/* it can grow in between */
-		while((error = GetExtendedTcpTable(table, &size, FALSE, families[i], TCP_TABLE_OWNER_PID_LISTENER, 0)) == ERROR_INSUFFICIENT_BUFFER) {
-			free(table);
-			table = malloc(size);
-
-			if(!table)
-				return 0;
-		}
-
-		for(DWORD j = 0; error == NO_ERROR && table && j < *(DWORD *) table; j++) {
-			const MIB_TCPROW_OWNER_PID	*row = &((MIB_TCPTABLE_OWNER_PID *) table)->table[j];
-			const MIB_TCP6ROW_OWNER_PID	*row6 = &((MIB_TCP6TABLE_OWNER_PID *) table)->table[j];
-			int							port = ntohs((u_short) (i == 0 ? row->dwLocalPort : row6->dwLocalPort));
-
-			if((i == 0 ? row->dwOwningPid : row6->dwOwningPid) == process) {
-				lowest = lowest == 0 || port < lowest ? port : lowest;
-				highest = port > highest ? port : highest;
-			}
-		}
-
-		free(table);
+	if(process == server.dwProcessId) {
+		ports[0] = ports[0] == 0 || port < ports[0] ? port : ports[0];
+		ports[1] = port > ports[1] ? port : ports[1];
 	}
+}
 
-	return highest > lowest ? lowest : 0;
+/* The lowest port at which the server listens, or 0 if there are fewer than two. */
+static int listening_port(void) {
+	int		ports[2] = { 0, 0 };
+
+	wired_each_listener(add_port, ports);
+
+	return ports[1] > ports[0] ? ports[0] : 0;
 }
 
 /* Signals are events that the server creates when it starts. */
@@ -108,24 +88,6 @@ static bool send_signal(int number) {
 	return is_sent;
 }
 
-/* Reads or writes, and gives up when the other side takes too long. */
-static bool transfer(HANDLE pipe, bool is_reading, char *data, DWORD size) {
-	OVERLAPPED	overlapped = { .hEvent = CreateEventW(NULL, TRUE, FALSE, NULL) };
-	DWORD		count = 0;
-	bool		is_done = is_reading ? ReadFile(pipe, data, size, NULL, &overlapped) : WriteFile(pipe, data, size, NULL, &overlapped);
-
-	if(is_done || GetLastError() == ERROR_IO_PENDING) {
-		if(WaitForSingleObject(overlapped.hEvent, PIPE_TIMEOUT) != WAIT_OBJECT_0)
-			CancelIoEx(pipe, &overlapped);
-
-		is_done = GetOverlappedResult(pipe, &overlapped, &count, TRUE);
-	}
-
-	CloseHandle(overlapped.hEvent);
-
-	return is_done && count == size;
-}
-
 __attribute__((noreturn)) static DWORD WINAPI answer_all(void *pipe) {
 	static const struct { char letter; int number; } commands[] =
 		{ { 't', SIGNAL_TERM }, { 'h', SIGNAL_HUP }, { 'r', SIGNAL_USR1 }, { 'i', SIGNAL_USR2 } };
@@ -140,9 +102,11 @@ __attribute__((noreturn)) static DWORD WINAPI answer_all(void *pipe) {
 
 		CloseHandle(overlapped.hEvent);
 
-		if(transfer(pipe, true, &letter, 1)) {
+		AcquireSRWLockExclusive(&answer_lock);
+
+		if(wired_pipe_transfer(pipe, true, &letter, 1, PIPE_TIMEOUT) == 1) {
 			if(letter == '?')
-				snprintf(line, sizeof(line), "%lu %d %s\n", server.dwProcessId, listening_port(server.dwProcessId), program);
+				snprintf(line, sizeof(line), "%lu %d %s\n", server.dwProcessId, listening_port(), program);
 
 			for(size_t i = 0; i < sizeof(commands) / sizeof(*commands); i++) {
 				if(commands[i].letter == letter)
@@ -150,11 +114,12 @@ __attribute__((noreturn)) static DWORD WINAPI answer_all(void *pipe) {
 			}
 
 			/* the other side closes it after the answer, which would be lost otherwise */
-			if(transfer(pipe, false, line, (DWORD) strlen(line)))
-				transfer(pipe, true, &letter, 1);
+			if(wired_pipe_transfer(pipe, false, line, (DWORD) strlen(line), PIPE_TIMEOUT) > 0)
+				wired_pipe_transfer(pipe, true, &letter, 1, PIPE_TIMEOUT);
 		}
 
 		DisconnectNamedPipe(pipe);
+		ReleaseSRWLockExclusive(&answer_lock);
 	}
 }
 
@@ -256,10 +221,7 @@ static bool start_server(wchar_t **arguments) {
 		if(UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, &null, sizeof(null), NULL, NULL) &&
 		   CreateProcessW(arguments[0], line, NULL, NULL, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, NULL, NULL,
 			   &startup.StartupInfo, &server)) {
-			is_started = AssignProcessToJobObject(job, server.hProcess);
-
-			if(is_started)
-				ResumeThread(server.hThread);
+			is_started = AssignProcessToJobObject(job, server.hProcess) && ResumeThread(server.hThread) != (DWORD) -1;
 		}
 
 		error = GetLastError();
@@ -296,13 +258,13 @@ static void show_icon(HWND window) {
 		.uCallbackMessage = ICON_MESSAGE, .szTip = APPLICATION };
 	wchar_t			path[1024];
 
-	application_path(path, sizeof(path) / sizeof(*path));
-	ExtractIconExW(path, 0, NULL, &icon.hIcon, 1);
+	if(!icon_image) {
+		application_path(path, sizeof(path) / sizeof(*path));
+		ExtractIconExW(path, 0, NULL, &icon_image, 1);
+	}
 
-	if(!icon.hIcon)
-		icon.hIcon = LoadIconW(NULL, IDI_APPLICATION);
-
-	Shell_NotifyIconW(NIM_ADD, &icon);
+	icon.hIcon = icon_image ? icon_image : LoadIconW(NULL, IDI_APPLICATION);
+	is_icon_shown = Shell_NotifyIconW(NIM_ADD, &icon);
 }
 
 static void open_application(void) {
@@ -315,7 +277,7 @@ static void open_application(void) {
 static void show_menu(HWND window) {
 	const menu_texts	*text = texts;
 	HMENU				menu = CreatePopupMenu();
-	int					port = listening_port(server.dwProcessId);
+	int					port = listening_port();
 	wchar_t				state[128];
 	POINT				position;
 
@@ -383,7 +345,7 @@ static int fail(const wchar_t *what) {
 
 	FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, error, 0, (wchar_t *) &reason, 0, NULL);
 
-	char	line[2048];
+	char	line[4096];
 	wchar_t	wide[1024];
 	int		length;
 	DWORD	count;
@@ -453,9 +415,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, wchar_t *command_lin
 	RegisterClassW(&class);
 	/* it is never shown, but gets what is sent to all windows */
 	icon.hWnd = CreateWindowExW(WS_EX_TOOLWINDOW, class.lpszClassName, APPLICATION, WS_POPUP, 0, 0, 0, 0, NULL, NULL, instance, NULL);
-	show_icon(icon.hWnd);
 
 	do {
+		/* the taskbar can be busy when the user has just signed in */
+		if(!is_icon_shown)
+			show_icon(icon.hWnd);
+
 		SetThreadExecutionState(ES_CONTINUOUS | (GetFileAttributesW(AWAKE_FILE) != INVALID_FILE_ATTRIBUTES ? ES_SYSTEM_REQUIRED : 0));
 
 		while(PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
@@ -468,6 +433,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, wchar_t *command_lin
 	GetExitCodeProcess(server.hProcess, &result);
 	/* a program that crashed ends with a number such as 0xC0000005 */
 	write_result(result >= 0xC0000000 ? "crash" : "exit", result);
+	/* the answer to the command that ended it */
+	AcquireSRWLockExclusive(&answer_lock);
 
 	return 0;
 }

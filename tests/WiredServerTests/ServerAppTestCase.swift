@@ -1,7 +1,12 @@
 import Foundation
-import Glibc
 import WiredServerModel
 import XCTest
+#if os(Windows)
+import CServer
+import WinSDK
+#else
+import Glibc
+#endif
 
 @testable import WiredServerKit
 
@@ -48,11 +53,39 @@ class ServerAppTestCase: XCTestCase {
 	private var models: [ServerModel] = []
 
 	nonisolated static func useFolder(_ url: URL) {
+		#if os(Windows)
+		_putenv_s(WCDataPathEnvironmentKey, url.path)
+		#else
 		setenv(WCDataPathEnvironmentKey, url.path, 1)
+		#endif
 		precondition(WCSettings.hasCustomDataPath())
 	}
 
+	#if os(Windows)
+	/// Administrators whose session has all rights enabled, as with SSH, may write everywhere, also what is denied to everybody.
+	private static let givesUpRights: Bool = {
+		var token: HANDLE?
+
+		guard OpenProcessToken(GetCurrentProcess(), DWORD(TOKEN_ADJUST_PRIVILEGES), &token) else { return false }
+
+		defer { CloseHandle(token) }
+
+		return ["SeBackupPrivilege", "SeRestorePrivilege"].allSatisfy { name in
+			var privileges = TOKEN_PRIVILEGES()
+
+			privileges.PrivilegeCount = 1
+
+			return name.withCString(encodedAs: UTF16.self) { LookupPrivilegeValueW(nil, $0, &privileges.Privileges.Luid) }
+				&& AdjustTokenPrivileges(token, false, &privileges, 0, nil, nil)
+		}
+	}()
+	#endif
+
 	override func setUp() async throws {
+		#if os(Windows)
+		XCTAssertTrue(Self.givesUpRights)
+		#endif
+
 		let name = UUID().uuidString
 
 		folder = Self.commonFolder.appending(path: name)
@@ -142,6 +175,21 @@ class ServerAppTestCase: XCTestCase {
 
 	/// A port whose next one is free as well, below those that the system hands out by itself. Both are reserved until this
 	/// process ends, in the same way as `reserve_ports()` in harness.py does it.
+	#if os(Windows)
+	func freePort() throws -> Int {
+		while true {
+			let port = 2 * Int.random(in: 16_000..<22_500)
+
+			// The tests of the server and other processes with these know nothing of it, but have ports of their own.
+			let reservation = "wired-server-tests-\(port)".withCString(encodedAs: UTF16.self) { CreateMutexW(nil, true, $0) }
+
+			if reservation != nil, GetLastError() != ERROR_ALREADY_EXISTS,
+				!wired_is_port_in_use(Int32(port)), !wired_is_port_in_use(Int32(port + 1)) { return port }
+
+			CloseHandle(reservation)
+		}
+	}
+	#else
 	func freePort() throws -> Int {
 		func isFree(_ port: Int) -> Bool {
 			let descriptor = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
@@ -181,7 +229,33 @@ class ServerAppTestCase: XCTestCase {
 			close(reservation)
 		}
 	}
+	#endif
 }
+
+#if os(Windows)
+/// Only whether the user can change a file, or what is in a folder.
+@discardableResult
+func chmod(_ path: String, _ mode: Int) -> Int32 {
+	let process = Process()
+
+	process.executableURL = URL(filePath: "C:/Windows/System32/icacls.exe")
+	process.arguments = [path.replacing("/", with: "\\")] + (mode & 0o200 == 0 ? ["/deny", "*S-1-1-0:(WD,AD,DC)"] : ["/remove:d", "*S-1-1-0"])
+	process.standardOutput = FileHandle.nullDevice
+	process.standardError = FileHandle.nullDevice
+	try? process.run()
+	process.waitUntilExit()
+
+	return process.terminationStatus
+}
+
+// The shared tests lock a folder as the server does it, which is a file in it here.
+let O_CLOEXEC: Int32 = 0, LOCK_EX: Int32 = 0
+
+func open(_ folder: String, _ flags: Int32) -> Int32 { wired_lock_folder("/" + folder) }
+
+@discardableResult
+func flock(_ descriptor: Int32, _ operation: Int32) -> Int32 { descriptor < 0 ? -1 : 0 }
+#endif
 
 /// The job of the Mac app, in the words of its tests.
 struct WCLaunchAgent {

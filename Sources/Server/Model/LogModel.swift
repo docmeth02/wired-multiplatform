@@ -46,14 +46,12 @@ final class LogModel {
 
 	/// The file is only open while it is read, so that the server can replace it.
 	func read() {
-		guard let file = FileHandle(forReadingAtPath: path) else { return }
-
-		defer { try? file.close() }
-
 		// The server creates the file, and rewrites it when its length is limited.
-		guard let size = try? file.seekToEnd() else { return }
+		guard let file = StoredFile.Reader(path) else { return }
 
-		let identity = StoredFile.identity(of: file.fileDescriptor)
+		defer { file.close() }
+
+		let size = file.size, identity = file.identity
 
 		if identity != self.identity || size < position {
 			self.identity = identity
@@ -61,7 +59,7 @@ final class LogModel {
 			position = size <= Self.initialBytes ? 0 : beginning(of: file, size: size)
 		}
 
-		guard size > position, (try? file.seek(toOffset: position)) != nil, let data = try? file.readToEnd() else { return }
+		guard size > position, let data = file.read(from: position) else { return }
 
 		position += UInt64(data.count)
 		buffer.append(data)
@@ -75,10 +73,10 @@ final class LogModel {
 	}
 
 	/// That of a whole line.
-	private func beginning(of file: FileHandle, size: UInt64) -> UInt64 {
+	private func beginning(of file: StoredFile.Reader, size: UInt64) -> UInt64 {
 		let start = size - Self.initialBytes
 
-		guard (try? file.seek(toOffset: start)) != nil, let data = try? file.readToEnd(), let newline = data.firstIndex(of: UInt8(ascii: "\n")) else {
+		guard let data = file.read(from: start), let newline = data.firstIndex(of: UInt8(ascii: "\n")) else {
 			return start
 		}
 

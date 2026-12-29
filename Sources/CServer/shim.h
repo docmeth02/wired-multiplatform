@@ -61,4 +61,8 @@ static inline int wired_agent_ask(const char *folder, char letter, char *answer,
 
 #endif
 
+#ifdef _WIN32
+#include "windows-application.h"
+#endif
+
 #endif

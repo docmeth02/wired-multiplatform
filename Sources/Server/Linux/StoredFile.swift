@@ -36,11 +36,31 @@ enum StoredFile {
 		if result < 0 { throw error() }
 	}
 
-	/// Tells whether another file has taken the place of one.
-	static func identity(of descriptor: Int32) -> String? {
-		var information = Glibc.stat()
+	/// A file that may grow, shrink or be replaced meanwhile.
+	struct Reader {
+		private let file: FileHandle
+		let size: UInt64
+		/// Tells whether another file has taken the place of one.
+		let identity: String
 
-		return fstat(descriptor, &information) == 0 ? "\(information.st_dev):\(information.st_ino)" : nil
+		init?(_ path: String) {
+			var information = Glibc.stat()
+
+			guard let file = FileHandle(forReadingAtPath: path), fstat(file.fileDescriptor, &information) == 0 else { return nil }
+
+			self.file = file
+			size = UInt64(information.st_size)
+			identity = "\(information.st_dev):\(information.st_ino)"
+		}
+
+		/// Everything from there on.
+		func read(from position: UInt64) -> Data? {
+			(try? file.seek(toOffset: position)).flatMap { try? file.readToEnd() }
+		}
+
+		func close() {
+			try? file.close()
+		}
 	}
 
 	static func read(_ path: String) throws -> Data {

@@ -122,8 +122,11 @@ if isServer {
 	let portable = ["Sources/Portable/Formats.swift", "Sources/Portable/Pictures.swift", "Sources/Portable/Localization.swift", "wired/WiredMac/Link/BlockingWork.swift"]
 	#if os(Windows)
 	let folder = "Sources/Server/Windows"
+	let linked: [LinkerSetting] = [.unsafeFlags(["-L\(build)/libwired"])]
+		+ ["wired", "advapi32", "iphlpapi", "ole32", "shell32", "windowscodecs", "ws2_32"].map { .linkedLibrary($0) }
 	#else
 	let folder = "Sources/Server/Linux"
+	let linked: [LinkerSetting] = []
 	#endif
 
 	products = []
@@ -139,7 +142,7 @@ if isServer {
 			.product(name: "CryptoExtras", package: "swift-crypto")], path: ".",
 			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Link"])
 				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts", "Sources/Server/Texts"],
-			sources: models + portable + ["Sources/Server/Core.swift", "Sources/Server/Model", folder], swiftSettings: observation),
+			sources: models + portable + ["Sources/Server/Core.swift", "Sources/Server/Model", folder], swiftSettings: observation, linkerSettings: linked),
 		.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel"], path: "tests/WiredServerTests"),
 	]
 

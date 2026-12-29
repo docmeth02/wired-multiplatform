@@ -45,6 +45,11 @@ class WCTextFile {
 			lines.removeLast()
 		}
 
+		// Editors there may add these, and the server ignores them in its configuration. The file is saved without them.
+		#if os(Windows)
+		lines = lines.map { $0.unicodeScalars.last == "\r" ? String($0.unicodeScalars.dropLast()) : $0 }
+		#endif
+
 		return lines
 	}
 
