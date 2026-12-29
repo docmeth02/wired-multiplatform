@@ -1,3 +1,4 @@
+import CFileManager
 import CWired
 import Foundation
 import Glibc
@@ -66,5 +67,8 @@ extension URL {
 	}
 
 	/// It has another name in other languages.
-	static var downloadsDirectory: URL { FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] }
+	static var downloadsDirectory: URL {
+		wired_downloads_folder().map { URL(filePath: String(cString: $0), directoryHint: .isDirectory) }
+			?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "Downloads", directoryHint: .isDirectory)
+	}
 }

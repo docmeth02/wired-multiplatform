@@ -17,8 +17,11 @@ struct LinkSecurity: Equatable, Sendable {
 /// The counterpart of Link/Socket.swift, straight on libwired instead of the Objective-C class around it.
 final class Socket: Sendable {
 	private struct State: @unchecked Sendable {
-		var socket: OpaquePointer?
+		/// The last one is in use. Another thread may be closing one before, so all are released at the end.
+		var sockets: [OpaquePointer] = []
 		var isClosed = false
+
+		var socket: OpaquePointer? { sockets.last }
 	}
 
 	private static let connectTimeout: TimeInterval = 30
@@ -41,7 +44,7 @@ final class Socket: Sendable {
 
 	deinit {
 		withLibwired {
-			if let socket = state.withLockUnchecked({ $0.socket }) {
+			for socket in state.withLockUnchecked({ $0.sockets }) {
 				wi_release(UnsafeMutableRawPointer(socket))
 			}
 		}
@@ -109,7 +112,7 @@ final class Socket: Sendable {
 
 	private func use(_ socket: OpaquePointer) -> Bool {
 		state.withLockUnchecked { state in
-			state.socket = socket
+			state.sockets.append(socket)
 
 			return !state.isClosed
 		}

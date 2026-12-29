@@ -9,6 +9,7 @@ WIRED_BIN="$1/wired/wired" python3 "$source/WiredMac/Tests/server.py" proxied < 
 exec 3> "$folder/input"
 for _ in $(seq 100); do [ "$(wc -l < "$folder/port")" -ge 2 ] && break; sleep 0.1; done
 "$(dirname "$0")/test-files.sh" "$(sed -n 2p "$folder/port")"
+mkdir "$folder/Downloads"; echo "XDG_DOWNLOAD_DIR=\"$folder/Downloads\"" > "$folder/user-dirs.dirs"
 export HOME="$folder" XDG_CONFIG_HOME="$folder" XDG_RUNTIME_DIR="$folder" LANG=de_DE.UTF-8 LANGUAGE=de GDK_BACKEND=x11 GSK_RENDERER=cairo
 address="127.0.0.1:$(head -1 "$folder/port")"
 
@@ -49,7 +50,6 @@ use 129 files-new-folder Files 0 "mousemove 654 28 click 1" "sleep 1" "key ctrl+
 use 130 files-delete Files 0 "mousemove 400 290 click 3" "sleep 1" "mousemove 420 517 click 1" "sleep 1" & third=$!
 use 131 search Search 0 "type --delay 40 rec" "key Return" "sleep 2" & fourth=$!
 wait $first $second $third $fourth
-mkdir -p "$folder/Downloads"
 use 134 files-columns-again Files 0 "mousemove 594 28 click 1" "sleep 1" "mousemove 120 174 click 1" "sleep 1" "mousemove 120 282 click 1" "sleep 1" & third=$!
 use 132 transfers Files 0 "mousemove 400 98 click --repeat 2 --delay 60 1" "sleep 1" "mousemove 400 130 click 1" "mousemove 793 287 click 1" "sleep 1" "mousemove 120 350 click 1" "sleep 1" & first=$!
 use 133 files-preview Files 0 "mousemove 400 290 click 1" "sleep 1" "key ctrl+shift+y" "sleep 2" & second=$!

@@ -83,6 +83,12 @@ static inline void wired_file_manager_show(const char *path) {
 	g_object_unref(file);
 }
 
+/// The folder that the user has chosen for downloads. Foundation leaves the quotation marks in a path that doesn't begin with $HOME,
+/// and in the sandbox of a Flatpak none does.
+static inline const char *wired_downloads_folder(void) {
+	return g_get_user_special_dir(G_USER_DIRECTORY_DOWNLOAD);
+}
+
 #endif
 
 #endif
