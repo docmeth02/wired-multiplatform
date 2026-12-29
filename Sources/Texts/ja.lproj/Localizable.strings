@@ -1,4 +1,4 @@
-/* What the catalogue of the Mac app doesn't have. */
+/* What the catalogue of the Mac app says differently or doesn't have. */
 "File" = "ファイル";
 "Edit" = "編集";
 "Window" = "ウインドウ";
@@ -11,3 +11,8 @@
 "Taskbar" = "タスクバー";
 "Ask for attention in the taskbar" = "タスクバーで通知する";
 "%@: ask for attention in the taskbar" = "%@：タスクバーで通知する";
+"Upload Folder…" = "フォルダをアップロード…";
+"Enclosing Folder" = "上の階層のフォルダ";
+"Ascending" = "昇順";
+"Descending" = "降順";
+"Show in Finder" = "フォルダで表示";

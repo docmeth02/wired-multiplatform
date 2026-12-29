@@ -6,6 +6,7 @@
 # WIRED_ACTIONS is a file with PowerShell commands to run before the image, such as scripts/chat-actions.ps1 or, for the page Start, scripts/connect-actions.ps1.
 # WIRED_APP is a finished app there to use instead, such as that of windows-zip.sh. It finds none of the tools.
 # With WIRED_OTHER somebody else is on the server and writes that many seconds after each start, see other-user.py.
+# WIRED_SECONDS is what they need in addition.
 # WIRED_LINES is the number of lines to add to the chat, to see how it copes with them.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -14,9 +15,10 @@ build=$1; images=$2; shift 2
 [ $# -gt 0 ] || set -- Chat News Files Accounts
 folder=$(mktemp -d)
 mkfifo "$folder/input"
-WIRED_BIN="$build/wired/wired" python3 "$here/../wired/WiredMac/Tests/server.py" wired < "$folder/input" > "$folder/port" &
+WIRED_BIN="$build/wired/wired" python3 "$here/../wired/WiredMac/Tests/server.py" proxied < "$folder/input" > "$folder/port" &
 exec 3> "$folder/input"
-for _ in $(seq 100); do [ -s "$folder/port" ] && break; sleep 0.1; done
+for _ in $(seq 100); do [ "$(wc -l < "$folder/port")" -ge 2 ] && break; sleep 0.1; done
+"$here/test-files.sh" "$(sed -n 2p "$folder/port")"
 port=$(head -1 "$folder/port")
 ssh -i "$WINDOWS_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -N \
 	-R "127.0.0.1:$port:127.0.0.1:$port" -R "127.0.0.1:$((port + 1)):127.0.0.1:$((port + 1))" "$WINDOWS_HOST" &
@@ -24,7 +26,7 @@ tunnel=$!
 other=
 if [ -n "${WIRED_OTHER:-}" ]; then python3 "$here/other-user.py" "$port" "$WIRED_OTHER" & other=$!; fi
 sleep 1.5
-"$here/windows-desktop.sh" $((40 + 20 * $#)) <<P
+"$here/windows-desktop.sh" $((40 + 20 * $# + ${WIRED_SECONDS:-0})) <<P
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;

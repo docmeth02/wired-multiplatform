@@ -5,7 +5,7 @@ import SwiftUI
 final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializable {
 	struct Question: Identifiable {
 		enum Kind {
-			case quit(losesChanges: Bool)
+			case quit(losesChanges: Bool, transferCount: Int)
 			case password(any Error)
 		}
 
@@ -25,16 +25,27 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 	}
 
 	func applicationDidFinishLaunching(_ notification: Notification) {
+		NSWorkspace.shared.onRevealFileURLs = { $0.first?.showInFileManager() }
+
+		let widths = model.app.settings.widths, info = SidePane.fileInfo.rawValue
+
+		// The buttons are wider here. The user can still change it.
+		if widths[info] == nil {
+			model.app.settings.widths[info] = 290
+		}
+
 		Task { await model.start() }
 	}
 
 	func applicationWillTerminate(_ notification: Notification) {
 		model.app.settings.statistics.saveNow()
+		model.app.removePreviews()
 	}
 
 	func applicationShouldTerminate(_ application: NSApplication) -> NSApplication.TerminateReply {
 		if model.app.mustConfirmEnd(of: model.app.sessions) {
-			question = Question(kind: .quit(losesChanges: model.app.sessions.contains { $0.hasUnsavedChanges }))
+			question = Question(kind: .quit(losesChanges: model.app.sessions.contains { $0.hasUnsavedChanges },
+				transferCount: model.app.runningTransferCount))
 
 			return .terminateLater
 		}
@@ -81,8 +92,10 @@ final class AppDelegate: NSApplicationDelegate, TepApplicationDelegateInitializa
 		NSApplication.shared.reply(toApplicationShouldTerminate: quits)
 	}
 
-	/// There are no transfers yet.
-	static func transferWarning(_ count: Int) -> String? { nil }
+	/// What happens to the transfers when their connections end.
+	static func transferWarning(_ count: Int) -> String? {
+		count > 0 ? String(localized: "\(count) transfers are running and will be stopped.") : nil
+	}
 }
 
 struct QuitQuestion: ViewModifier {
@@ -95,11 +108,17 @@ struct QuitQuestion: ViewModifier {
 				Button("Cancel", role: .cancel) { delegate.answer(question, quits: false) }
 			} message: { question in
 				switch question.kind {
-				case .quit(losesChanges: true): Text("The changes that are not saved will be lost.")
-				case .quit(losesChanges: false): Text("Quitting will disconnect you from all servers.")
+				case .quit(let losesChanges, let transferCount): Text(consequences(losesChanges: losesChanges, transferCount: transferCount))
 				case .password(let error): Text(error.fullDescription)
 				}
 			}
+	}
+
+	private func consequences(losesChanges: Bool, transferCount: Int) -> String {
+		let loss = losesChanges ? String(localized: "The changes that are not saved will be lost.") :
+			String(localized: "Quitting will disconnect you from all servers.")
+
+		return [loss, AppDelegate.transferWarning(transferCount)].compactMap { $0 }.joined(separator: " ")
 	}
 
 	private var title: LocalizedStringKey {
@@ -122,6 +141,6 @@ struct QuitQuestion: ViewModifier {
 	}
 
 	private func isDestructive(_ question: AppDelegate.Question) -> Bool {
-		if case .quit(losesChanges: false) = question.kind { false } else { true }
+		if case .quit(losesChanges: false, _) = question.kind { false } else { true }
 	}
 }

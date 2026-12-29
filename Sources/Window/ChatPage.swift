@@ -7,12 +7,17 @@ struct ChatView: View {
 	let session: Session
 	@Bindable var chat: Chat
 
-	@State private var savedText: PlainText?
+	@State private var savedChat: SavedChat?
 	@State private var failure: String?
 
 	var body: some View {
 		SplitPage(settings: model.settings, pane: .people) {
 			VStack(spacing: 0) {
+				if let search = chat.transcriptController.search {
+					FindBar(search: search, chat: chat)
+					Divider()
+				}
+
 				TranscriptView(transcript: chat.transcript, look: model.settings.chatLook, firstUnreadID: chat.firstUnreadID,
 					controller: chat.transcriptController)
 					.overlay(alignment: .bottom) { newLinesButton }
@@ -44,8 +49,8 @@ struct ChatView: View {
 				moreMenu
 			}
 		}
-		.fileExporter(isPresented: Binding { savedText != nil } set: { if !$0 { savedText = nil } }, document: savedText,
-			contentType: .plainText, defaultFilename: session.name) { result in
+		.fileExporter(isPresented: Binding { savedChat != nil } set: { if !$0 { savedChat = nil } }, document: savedChat,
+			contentType: savedChat?.type ?? .plainText, defaultFilename: session.name) { result in
 			if case .failure(let error) = result {
 				failure = error.localizedDescription
 			}
@@ -130,7 +135,10 @@ struct ChatView: View {
 				Button("Server Info") { model.sheet = .serverInfo(session) }
 			}
 
-			Button("Save Chat…") { savedText = PlainText(text: chat.transcript.plainText) }
+			Section("Save Chat") {
+				Button("Plain Text") { savedChat = SavedChat(type: .plainText, data: Data(chat.transcript.plainText.utf8)) }
+				Button("Rich Text (RTF)") { savedChat = SavedChat(type: .rtf, data: chat.transcript.richText(with: model.settings.chatLook)) }
+			}
 		}
 		.menuIndicator(.hidden)
 		.accessibilityLabel("More")
@@ -187,21 +195,76 @@ struct InviteMenu: View {
 	}
 }
 
-/// A chat as a file. There is no rich text outside of macOS.
-private struct PlainText: FileDocument {
-	static let readableContentTypes = [UTType.plainText]
+/// The search in the text of a chat.
+private struct FindBar: View {
+	@Bindable var search: TranscriptSearch
+	let chat: Chat
 
-	var text: String
+	@FocusState private var isFocused: Bool
 
-	init(text: String) {
-		self.text = text
+	private var controller: TranscriptController { chat.transcriptController }
+
+	var body: some View {
+		HStack(spacing: 8) {
+			TextField("Find…", text: $search.text)
+				.textFieldStyle(.roundedBorder)
+				.focused($isFocused)
+				// What was said last is usually what one looks for, so Return goes back in time.
+				.onSubmit { controller.findNext(forward: false) }
+
+			Text(result)
+				.foregroundStyle(.secondary)
+				.monospacedDigit()
+				.lineLimit(1)
+				.fixedSize()
+
+			Button("Find Previous", systemImage: "chevron.up") { controller.findNext(forward: false) }
+				.labelStyle(.iconOnly)
+				.disabled(search.matches.isEmpty)
+				.help("Find Previous")
+			Button("Find Next", systemImage: "chevron.down") { controller.findNext(forward: true) }
+				.labelStyle(.iconOnly)
+				.disabled(search.matches.isEmpty)
+				.help("Find Next")
+			Button("Done", action: controller.endSearch)
+		}
+		.padding(.horizontal, 12)
+		.padding(.vertical, 8)
+		.onExitCommand(perform: controller.endSearch)
+		.onAppear { isFocused = true }
+		.onChange(of: search.focusRequest) { isFocused = true }
+		.onChange(of: search.text) {
+			search.update(chat.transcript.entries)
+			controller.showMatch()
+		}
+		.onChange(of: chat.transcript.entries.last?.id) { search.update(chat.transcript.entries) }
+	}
+
+	private var result: String {
+		guard !search.text.isEmpty else { return "" }
+
+		return String(localized: "\((search.position ?? 0).formatted()) of \(search.matches.count.formatted())")
+	}
+}
+
+/// A chat as a file.
+private struct SavedChat: FileDocument {
+	static let readableContentTypes = [UTType.plainText, .rtf]
+
+	let type: UTType
+	let data: Data
+
+	init(type: UTType, data: Data) {
+		self.type = type
+		self.data = data
 	}
 
 	init(configuration: ReadConfiguration) throws {
-		text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
+		type = configuration.contentType
+		data = configuration.file.regularFileContents ?? Data()
 	}
 
 	func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-		FileWrapper(regularFileWithContents: Data(text.utf8))
+		FileWrapper(regularFileWithContents: data)
 	}
 }

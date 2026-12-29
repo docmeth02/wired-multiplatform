@@ -1,0 +1,4 @@
+module CFileManager {
+	header "shim.h"
+	export *
+}

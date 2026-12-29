@@ -20,10 +20,10 @@ let macOnly = [
 ].map { "wired/WiredMac/\($0)" }
 
 let views = [
-	"AccountParts", "AccountsView", "BookmarkSettings", "BookmarkView", "ChatSettings", "CountBadge", "Descriptions",
+	"AccountParts", "AccountsView", "BookmarkSettings", "BookmarkView", "ChatSettings", "CountBadge", "Descriptions", "FileInspector", "FilesView",
 	"ImportView", "LabeledField", "LinkedText", "ListSelection", "LoadingView", "MainView", "MessagesView", "NewsView",
-	"PasswordField", "PeopleView", "ServerInfoView", "SettingsControls", "SessionView", "SheetFrame",
-	"Sheets", "SidebarView", "SplitPage", "StartView", "SystemEventPresenter", "TrackerView", "UserInfoView",
+	"PasswordField", "PeopleView", "SearchView", "ServerInfoView", "SettingsControls", "SessionView", "SheetFrame",
+	"Sheets", "SidebarView", "SplitPage", "StartView", "SystemEventPresenter", "TrackerView", "TransfersView", "UserInfoView",
 ].map { "wired/WiredMac/Views/\($0).swift" }
 
 /// A target in the root folder would take all resources below it, also those of the Mac apps.
@@ -38,13 +38,14 @@ let unused = others(in: "wired", than: ["WiredMac"])
 
 #if os(Windows)
 let system = "Sources/Windows"
-let systemOnly = ["Sources/Linux", "wired/WiredMac/Model/ShellCommand.swift"]
+let systemOnly = ["Sources/Linux", "wired/WiredMac/Model/ShellCommand.swift", "wired/WiredMac/Files/DownloadLocation.swift"]
 let headers: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-Iwired/libwired/windows"])]
 // Everything else is in the DLL.
-let libraryNames = ["wired", "advapi32", "ole32", "windowscodecs"]
+let libraryNames = ["wired", "advapi32", "ole32", "shell32", "windowscodecs"]
 let services: [Target] = [
 	.systemLibrary(name: "CPasswords", path: "Sources/CPasswords"),
 	.systemLibrary(name: "CPictures", path: "Sources/CPictures"),
+	.systemLibrary(name: "CFileManager", path: "Sources/CFileManager"),
 ]
 #else
 let system = "Sources/Linux"
@@ -55,6 +56,7 @@ let libraryNames = ["wired", "ssl", "crypto", "xml2", "sqlite3", "z", "unistring
 let services: [Target] = [
 	.systemLibrary(name: "CPasswords", path: "Sources/CPasswords", pkgConfig: "libsecret-1", providers: [.apt(["libsecret-1-dev"])]),
 	.systemLibrary(name: "CPictures", path: "Sources/CPictures", pkgConfig: "gdk-pixbuf-2.0", providers: [.apt(["libgdk-pixbuf-2.0-dev"])]),
+	.systemLibrary(name: "CFileManager", path: "Sources/CFileManager", pkgConfig: "gio-2.0", providers: [.apt(["libglib2.0-dev"])]),
 ]
 #endif
 
@@ -82,7 +84,7 @@ if let tepUI {
 	let backend = "TepGTK"
 	#endif
 
-	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords", "CPictures"]
+	let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords", "CPictures", "CFileManager"]
 		+ ["TepUI", backend, "SwiftUI", "os", "CoreGraphics", "CoreTransferable", "UniformTypeIdentifiers", "UserNotifications"].map { .product(name: $0, package: "TepUI") }
 	// TepUI has the localization itself.
 	let withoutLocalization = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
@@ -97,7 +99,7 @@ if let tepUI {
 		swiftSettings: settings, linkerSettings: libraries))
 	#else
 	targets.append(.executableTarget(name: "WiredWindow", dependencies: modules, path: ".",
-		exclude: withoutLocalization, sources: sources, resources: [.copy("wired/WiredMac/Localizable.xcstrings")] + ["de", "fr", "it", "ja"].map { .copy("Sources/Texts/\($0).lproj") },
+		exclude: withoutLocalization, sources: sources, resources: [.copy("wired/WiredMac/Localizable.xcstrings")] + ["de", "en", "fr", "it", "ja"].map { .copy("Sources/Texts/\($0).lproj") },
 		swiftSettings: settings, linkerSettings: libraries))
 	#endif
 } else {

@@ -6,7 +6,7 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 
 ## State
 
-*28 December 2026. The trial is passed, also on a real PC. Preview 1 has the main window of the Mac app, with several servers, bookmarks and saved passwords, pictures and details of people, the chat, private messages, notifications, and the menus and settings for all this. Files, transfers and search are missing.*
+*28 December 2026. The trial is passed, also on a real PC. Preview 1 has the main window of the Mac app, with several servers, bookmarks and saved passwords, pictures and details of people, the chat, private messages, notifications, the files with transfers and previews, the search, and the menus and settings for all this.*
 
 | | |
 |---|---|
@@ -15,19 +15,20 @@ Wired Classic for Windows and Linux: the Mac client in SwiftUI from the [wired](
 | `libwired` on Windows | one DLL of 10 MB, built with MinGW, that needs nothing but Windows. All 94 tests that apply pass; 30 for files, settings, logs, dates in texts and signals are left out there. On Mac and Linux all 122 pass |
 | Core on Windows | builds with the unchanged client sources of v2.0-beta3. `windows-probe.sh` passes: the same as on Linux, but in English, since it has no window and with that no TepUI |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI), on 4ba912ed. Changed there for Windows: language, formats and time zone of the system, whole characters from text fields, Return after quick typing and for the default button of a form. On all systems: a file type has no description instead of its identifier, buttons with a stored closure as action are translated, and views with an empty `ArraySlice` can be compared, which ended the app on Windows as soon as it connected to a server with an empty chat. For the main window: what is in a `DisclosureGroup` in a list are rows of it, lines in a row are upright with something over them, widths on GTK keep to their limits, menus without entries keep their name, fields in forms show their label and can have several lines, the title of a page with its own toolbar and subtitles are shown, a page without a toolbar has a bar too, `ViewThatFits` on GTK chooses once instead of forever, notifications with the count at the icon of the app, sidebars have less space between their rows and take the whole height on Windows, and a key press there comes after the text typed before it. Each is a commit of its own, for pull requests to its author after preview 1 |
-| Window | the `MainView` of the Mac app on Linux and Windows: sidebar with several servers and their pages, bookmarks, start page, the chat of the Mac app (see below), news, the first folder of the files, accounts, settings for profile, bookmarks and connections, in the language of the system. It asks before it quits, and waits for passwords to be saved. In the VM a chat of 1,000 lines scrolls with 55 to 59 pictures a second in a release build (95 % of the gaps below 26 ms) and needs 218 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
-| People and chat | pictures are read by WIC on Windows and gdk-pixbuf on Linux (`Sources/CPictures`), only in the types and sizes that the Mac app takes, and in 64 pixels at most. `WiredProbe pictures` checks it with `tests/pictures`. The chat is written new (`TranscriptView`, `InputField`, `ChatPage`): grouped by speaker, a line above what is unread, a button for new lines below, the keys of the Mac app with Shift+Return for a new line, topic, private chats, saving as plain text. Text can be selected in one message at a time; "Copy" in the menu of a message takes all of it |
+| Window | the `MainView` of the Mac app on Linux and Windows: sidebar with several servers and their pages, bookmarks, start page, the chat of the Mac app (see below), news, files (see below), accounts, settings for profile, bookmarks and connections, in the language of the system. It asks before it quits, and waits for passwords to be saved. In the VM a chat of 1,000 lines scrolls with 55 to 59 pictures a second in a release build (95 % of the gaps below 26 ms) and needs 218 MB. Umlauts and emoji can be typed, also fast, and a link opens the browser |
+| People and chat | pictures are read by WIC on Windows and gdk-pixbuf on Linux (`Sources/CPictures`), only in the types and sizes that the Mac app takes, and in 64 pixels at most. `WiredProbe pictures` checks it with `tests/pictures`. The chat is written new (`TranscriptView`, `InputField`, `ChatPage`): grouped by speaker, a line above what is unread, a button for new lines below, the keys of the Mac app with Shift+Return for a new line, topic, private chats, saving as plain text. Text can be selected in one message at a time; "Copy" in the menu of a message takes all of it. Ctrl+F opens a bar above the chat (`TranscriptSearch`), which marks what it finds and begins with the newest message. A chat is saved as text or as RTF, which `RichText.swift` writes itself. `find-actions.ps1` tries both. |
 | Messages and news | the pages of the Mac app, with unread counts in the sidebar and at the icon of the app. `SystemEventPresenter` of the Mac app shows the notifications through the module `UserNotifications` of our TepUI: `AppNotificationManager` on Windows, `GNotification` on Linux. `other-user.py` plays somebody else for the tests of both windows. Windows shows none of a program that runs elevated, as everything does in the VM, so `windows-window.sh` takes the rights from the app; a click on one is only tried there with a call of the same interface. GNOME needs the desktop file to be called `com.zanka.wired.Window.desktop` |
 | Settings and menus | the pages profile, bookmarks, connections, chat and notifications, and `WiredCommands` with what there is yet. Next and previous server are Ctrl+Page Down and Page Up, as Linux takes Ctrl+Alt with the arrow keys for itself. The sounds have their names of the Mac, for which TepUI plays one of the system. Texts that the catalogue of the Mac app lacks are in `Sources/Texts`. `settings-actions.ps1` and `quit-actions.ps1` try it on Windows, `test-window.sh` on Linux. In the list of bookmarks on Linux the selected one is not marked yet, and in a very small window the page for notifications can't be read on Windows |
+| Files | the pages for files, search and transfers of the Mac app; written new are the table (`FileTable`), the icons, the menus (`FileActions`), and what belongs to each system: `CLibrary.swift` with the calls that keep a download inside its folder, `DownloadLocation.swift` for Windows with names that it doesn't allow and the mark of the web, and `CFileManager`, which selects a file in Explorer or the file manager of Linux. `WiredProbe paths` checks the folders and names with links, reserved names and long paths. Previews are windows of their own for texts, "nfo" files and pictures (`PreviewView`); the file is removed when its window closes. `file-actions.ps1`, `info-actions.ps1` and `preview-actions.ps1` try it on Windows, `test-window.sh` on Linux. Missing: previews of RTF and PDF, dragging files, columns that can be made wider, a menu on the empty part of the list, and names for more types than "document" |
 | ZIP for Windows | 140 MB, unpacked 402 MB. Starts without Swift, .NET or MSYS2 in the path, and connects from the start page with the keyboard. With Defender on and the ZIP marked as downloaded, nothing is found or removed; SmartScreen warns of an unknown publisher ("More info", "Run anyway"), the first start takes about 30 seconds and later ones 2 to 5. The first one crashed when it connected to a server with an empty chat; the second doesn't, and logs in to a real server with an account, typed or from a bookmark. These are from the trial. If the app ends by itself, the reason is in `%LOCALAPPDATA%\wired-window\errors.log` |
 | Passwords | in the Credential Manager on Windows and the Secret Service on Linux (`Sources/CPasswords`), each with the server and login it belongs to, so that it never goes to another one. `WiredProbe passwords` checks it; on Windows only in the session of the desktop, since there is no Credential Manager through SSH |
 | `wired`, branch `libwired-windows` | v2.0-beta3, the port, and the fixes of pull requests 1 to 4, all merged |
 
-**Next:** the files of preview 1.
+**Next:** the rest of step 10 of preview 1.
 
 ## Plan
 
-Goal: the client on Windows and Linux. The server on Windows was asked for and is looked at again after preview 1, see below; until then no work on it. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
+Goal: the client on Windows and Linux. The server follows as a preview of its own after preview 1 of the client, see below; until then no work on it. Server settings come into the client with a later extension of rfc4, which is made in the `wired` project.
 
 1. **Trial on Windows**, with the sources of v2.0-beta2. *Passed on 28 December 2026*. The steps:
    1. *Done.* Swift loads `libwired` as a DLL built with MinGW.
@@ -44,15 +45,18 @@ Goal: the client on Windows and Linux. The server on Windows was asked for and i
    5. *Done.* The chat, written new instead of the AppKit view: topic, commands, private chats, prepared for 2.1. *Build for the user.*
    6. *Done.* Private messages, unread counts, notifications of the system, news checked. *Build for the user.*
    7. *Done.* Settings for all this, and the menus. *Build for the user.*
-   8. Files: open folders, sort, info and comments, new folders, move and delete. The logic is that of the Mac app; its table is AppKit and is written new.
-   9. Transfers: download and upload with queue and resume, also of folders, and their page. Before that, paths on both systems: links in the folder for downloads (`O_NOFOLLOW_ANY`) and names that Windows doesn't allow. *Build for the user.*
-   10. Search, find in the chat, saving a chat as rich text, and what was not tried yet.
+   8. *Done.* Files: open folders, sort, info and comments, new folders, move and delete. The logic is that of the Mac app; its table is AppKit and is written new.
+   9. *Done.* Transfers: download and upload with queue and resume, also of folders, and their page. Before that, paths on both systems: links in the folder for downloads (`O_NOFOLLOW_ANY`) and names that Windows doesn't allow. *Build for the user.*
+   10. Search, find in the chat, saving a chat as rich text (*these are done*), and what was not tried yet.
    11. Packages: ZIP and Flatpak, icon, version number, a notice about new versions; a smaller ZIP and a faster first start if possible.
    12. All tests on both systems, the final review, a round of the user and their friend. Published only with the user's word.
 
    With this it does what the Mac app 2.0 does. Files and transfers were added on 28 December 2026. Accounts stay as in the trial.
-   Then **the server on Windows is discussed again**: only `wired` as a service, or also an app like Wired Server on the Mac. The port of `libwired` is a start, but leaves out what only servers need. To find out first: signals (they reload the settings and end the server), running in the background, rights of files and links in the shared folder, names that Windows doesn't allow, waiting for several sockets at once, and the server tests on Windows.
-3. **Preview 2:** Wired 1.2 (rfc4), once the sources of the 2.1 beta are there: move the submodule to them, add boards, stored history, pictures and formatting. Then the MVP is complete. Accounts and other administration follow.
+3. **Server preview 1** (the user's word of 28 December 2026): the server of the 2.0 beta, before the features of Wired 1.2. Two parts:
+   - `wired` on Windows. The port of `libwired` is a start, but leaves out what only servers need. To find out first: signals (they reload the settings and end the server), running in the background, rights of files and links in the shared folder, names that Windows doesn't allow, waiting for several sockets at once, and the server tests on Windows. On Linux it runs already.
+   - An app like Wired Server on the Mac, for both systems. Its views are SwiftUI, but its model is written in Objective-C and has to be written again.
+   To decide with the user when it begins: a service of Windows or only while somebody is signed in, and whether the app comes with the first preview.
+4. **Preview 2 of the client:** Wired 1.2 (rfc4), once the sources of the 2.1 beta are there: move the submodule to them, add boards, stored history, pictures and formatting. Then the MVP is complete. Accounts and other administration follow.
 
 **Stop rule:** if TepUI fails on Windows, first extend it in our fork or write the transcript as a native WinUI view inside it. If the goals are still not met, the project stops. There is no fixed limit.
 
@@ -77,12 +81,11 @@ Goal: the client on Windows and Linux. The server on Windows was asked for and i
 - Are graphics in the VM fast enough to judge scrolling? If not, VMware Fusion or the PC.
 - Does SignPath accept the parts of WinUI and .NET that are shipped along?
 - `O_NOFOLLOW_ANY` only looks at the end of the path, on Linux and Windows; downloads need `openat2` or its equivalent before a release.
-- Files on Windows (`Sources/Windows/CLibrary.swift`) compile but were not tested.
 - The stand-ins for 2.1 (pictures, link addresses, rights) were removed for 2.0. They are in the research worktree, branch `multiplatform` of the `wired` repository on the development Mac, uncommitted.
 - Foundation knows neither the language nor, unless it is in English, the time zone of Windows. TepUI finds them out; `Sources/Portable/Formats.swift` gives them to what the shared sources format themselves.
 - A page that takes the focus when it opens also does so while someone moves through the sidebar with the arrow keys. The Mac app looks at the current event for that.
 - Up and down in the chat bring back what was sent only while the text is short, because TepUI doesn't tell in which line the cursor is.
-- `/exec` is missing on Windows, and saving a chat as rich text on both systems.
+- `/exec` is missing on Windows.
 - Not tried in the window yet: saving a chat, changing the topic in its sheet, private chats on several servers, and what others see when the own nick, status or picture changes.
 - On Linux a few pixels of a text that has moved can stay behind, such as the dots of an "Ü", with both renderers of GTK. Seen on a virtual screen.
 - The menu of a person closes when somebody comes or goes meanwhile.
@@ -107,6 +110,7 @@ Goal: the client on Windows and Linux. The server on Windows was asked for and i
 | `Sources/Modules` | Small modules with the names of Apple's, so that shared sources need no `#if` |
 | `Sources/WiredProbe` | Two users on a real server, without a window |
 | `Sources/CPasswords` | The password stores of both systems, in C |
+| `Sources/CPictures`, `Sources/CFileManager` | Reading pictures, and showing a file in Explorer or the file manager |
 | `Sources/Window` | The application: what the Mac app has in AppKit, only built if `TEPUI` is set |
 | `scripts` | `run-probe.sh`, `run-window.sh`, `test-window.sh`; `windows*.sh` for the Windows test machine, see below |
 

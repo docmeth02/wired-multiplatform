@@ -9,7 +9,6 @@ typealias off_t = Int64
 
 let O_RDONLY = _O_RDONLY, O_WRONLY = _O_WRONLY, O_RDWR = _O_RDWR, O_CREAT = _O_CREAT, O_EXCL = _O_EXCL
 let O_CLOEXEC = _O_NOINHERIT, O_NONBLOCK: Int32 = 0
-/// Refuses links only at the end of the path.
 let O_NOFOLLOW_ANY: Int32 = 1 << 30
 
 let S_IFMT: Int32 = 0o170000, S_IFREG: Int32 = 0o100000, S_IFDIR: Int32 = 0o040000, S_IFLNK: Int32 = 0o120000
@@ -24,13 +23,26 @@ struct stat {
 	init() {}
 
 	init(_ path: String, _ status: inout stat) {
-		var information = _stat64()
+		let handle = openedForInformation(path)
+		var information = BY_HANDLE_FILE_INFORMATION()
 
-		result = path.withCString(encodedAs: UTF16.self) { _wstat64($0, &information) }
+		guard let handle else {
+			result = -1
 
-		if result == 0 {
-			status = stat(information)
+			return
 		}
+
+		defer { CloseHandle(handle) }
+
+		guard GetFileInformationByHandle(handle, &information) else {
+			setError()
+			result = -1
+
+			return
+		}
+
+		status.st_mode = information.dwFileAttributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 ? S_IFDIR : S_IFREG
+		status.st_size = Int64(information.nFileSizeHigh) << 32 | Int64(information.nFileSizeLow)
 	}
 
 	fileprivate init(_ information: _stat64) {
@@ -69,6 +81,63 @@ func fstat(_ descriptor: Int32, _ status: inout stat) -> Int32 {
 	return 0
 }
 
+/// Calls a function of Windows with a path that it takes as it is: it may be long, and no name in it is that of a device or
+/// gets another end.
+func withWidePath<Result>(_ path: String, _ body: (UnsafePointer<WCHAR>) throws -> Result) rethrows -> Result {
+	let path = path.replacing("/", with: "\\")
+	let start = path.prefix(3).utf8.map { $0 }
+	let widePath = path.hasPrefix("\\\\?\\") ? path : path.hasPrefix("\\\\") ? "\\\\?\\UNC\\" + path.dropFirst(2)
+		: start.count == 3 && start[1] == UInt8(ascii: ":") && start[2] == UInt8(ascii: "\\") ? "\\\\?\\" + path : path
+
+	return try widePath.withCString(encodedAs: UTF16.self, body)
+}
+
+/// Sets the error of the C library to the last one of Windows.
+private func setError() {
+	let error = switch Int32(GetLastError()) {
+	case ERROR_ALREADY_EXISTS, ERROR_FILE_EXISTS: EEXIST
+	case ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND: ENOENT
+	case ERROR_INVALID_NAME: EINVAL
+	case ERROR_FILENAME_EXCED_RANGE: ENAMETOOLONG
+	case ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL: ENOSPC
+	case ERROR_DIRECTORY: ENOTDIR
+	case ERROR_NOT_SAME_DEVICE: EXDEV
+	case ERROR_TOO_MANY_OPEN_FILES: EMFILE
+	default: EACCES
+	}
+
+	_set_errno(error)
+}
+
+/// A handle that can only tell what is at a path, after following links.
+private func openedForInformation(_ path: String) -> HANDLE? {
+	let handle = withWidePath(path) {
+		CreateFileW($0, 0, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE), nil, DWORD(OPEN_EXISTING),
+			DWORD(FILE_FLAG_BACKUP_SEMANTICS), nil)
+	}
+
+	guard let handle, handle != INVALID_HANDLE_VALUE else {
+		setError()
+
+		return nil
+	}
+
+	return handle
+}
+
+/// Whether one of the folders on the way to a path is a link, or what is there itself.
+private func hasLink(_ path: String) -> Bool {
+	var rest = path.replacing("\\", with: "/")[...]
+
+	while rest.split(separator: "/").count > 1 {
+		if isLink(String(rest)) { return true }
+
+		rest = rest[..<(rest.lastIndex(of: "/") ?? rest.startIndex)]
+	}
+
+	return false
+}
+
 /// Files that are only in the cloud are reparse points as well, but no links.
 private func isLink(_ path: String) -> Bool {
 	var data = WIN32_FIND_DATAW()
@@ -76,7 +145,7 @@ private func isLink(_ path: String) -> Bool {
 	// These would be a pattern, and can't be part of a name.
 	guard !path.contains(where: { $0 == "*" || $0 == "?" }) else { return false }
 
-	let handle = path.withCString(encodedAs: UTF16.self) { FindFirstFileW($0, &data) }
+	let handle = withWidePath(path) { FindFirstFileW($0, &data) }
 
 	guard let handle, handle != INVALID_HANDLE_VALUE else { return false }
 
@@ -89,18 +158,32 @@ private func isLink(_ path: String) -> Bool {
 func open(_ path: String, _ flags: Int32, _ mode: Int32) -> Int32 { openFile(path, flags) }
 
 private func openFile(_ path: String, _ flags: Int32) -> Int32 {
-	if flags & O_NOFOLLOW_ANY != 0, isLink(path) {
+	if flags & O_NOFOLLOW_ANY != 0, hasLink(path) {
 		_set_errno(ELOOP)
 
 		return -1
 	}
 
-	var descriptor: Int32 = -1
-	let error = path.withCString(encodedAs: UTF16.self) {
-		_wsopen_s(&descriptor, $0, flags & ~O_NOFOLLOW_ANY | _O_BINARY, _SH_DENYNO, _S_IREAD | _S_IWRITE)
+	let access = flags & O_RDWR != 0 ? GENERIC_READ | DWORD(GENERIC_WRITE) : flags & O_WRONLY != 0 ? DWORD(GENERIC_WRITE) : GENERIC_READ
+	let creation = flags & O_CREAT == 0 ? OPEN_EXISTING : flags & O_EXCL != 0 ? CREATE_NEW : OPEN_ALWAYS
+	// Unlike those of the C library, these files can get another name while they are open.
+	let handle = withWidePath(path) {
+		CreateFileW($0, access, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE), nil, DWORD(creation), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
 	}
 
-	return error == 0 ? descriptor : -1
+	guard let handle, handle != INVALID_HANDLE_VALUE else {
+		setError()
+
+		return -1
+	}
+
+	let descriptor = _open_osfhandle(Int(bitPattern: handle), flags & (_O_RDONLY | _O_WRONLY | _O_RDWR | _O_NOINHERIT) | _O_BINARY)
+
+	if descriptor < 0 {
+		CloseHandle(handle)
+	}
+
+	return descriptor
 }
 
 @discardableResult
@@ -108,12 +191,28 @@ func close(_ descriptor: Int32) -> Int32 { _close(descriptor) }
 
 func lseek(_ descriptor: Int32, _ offset: off_t, _ origin: Int32) -> off_t { _lseeki64(descriptor, offset, origin) }
 
-func ftruncate(_ descriptor: Int32, _ size: off_t) -> Int32 { _chsize_s(descriptor, size) == 0 ? 0 : -1 }
+func ftruncate(_ descriptor: Int32, _ size: off_t) -> Int32 {
+	let error = _chsize_s(descriptor, size)
 
-func mkdir(_ path: String, _ mode: Int32) -> Int32 { path.withCString(encodedAs: UTF16.self) { _wmkdir($0) } }
+	guard error != 0 else { return 0 }
+
+	_set_errno(error)
+
+	return -1
+}
+
+func mkdir(_ path: String, _ mode: Int32) -> Int32 { succeeds(withWidePath(path) { CreateDirectoryW($0, nil) }) }
 
 @discardableResult
-func unlink(_ path: String) -> Int32 { path.withCString(encodedAs: UTF16.self) { _wunlink($0) } }
+func unlink(_ path: String) -> Int32 { succeeds(withWidePath(path) { DeleteFileW($0) }) }
+
+private func succeeds(_ hasWorked: Bool) -> Int32 {
+	if !hasWorked {
+		setError()
+	}
+
+	return hasWorked ? 0 : -1
+}
 
 let RENAME_EXCL = 1
 
@@ -123,34 +222,31 @@ func renamex_np(_ from: String, _ to: String, _ flags: UInt32) -> Int32 { move(f
 func rename(_ from: String, _ to: String) -> Int32 { move(from, to, DWORD(MOVEFILE_REPLACE_EXISTING)) }
 
 private func move(_ from: String, _ to: String, _ flags: DWORD) -> Int32 {
-	let isMoved = from.withCString(encodedAs: UTF16.self) { from in
-		to.withCString(encodedAs: UTF16.self) { MoveFileExW(from, $0, flags) }
-	}
-
-	guard !isMoved else { return 0 }
-
-	let error = switch Int32(GetLastError()) {
-	case ERROR_ALREADY_EXISTS, ERROR_FILE_EXISTS: EEXIST
-	case ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND: ENOENT
-	case ERROR_INVALID_NAME: EINVAL
-	case ERROR_DISK_FULL: ENOSPC
-	default: EACCES
-	}
-
-	_set_errno(error)
-
-	return -1
+	succeeds(withWidePath(from) { from in withWidePath(to) { MoveFileExW(from, $0, flags) } })
 }
 
 /// The result has to be freed.
 func realpath(_ path: String, _ buffer: UnsafeMutablePointer<CChar>?) -> UnsafeMutablePointer<CChar>? {
-	guard FileManager.default.fileExists(atPath: path) else {
-		_set_errno(ENOENT)
+	guard let handle = openedForInformation(path) else { return nil }
+
+	defer { CloseHandle(handle) }
+
+	var characters = [WCHAR](repeating: 0, count: 32768)
+	let count = GetFinalPathNameByHandleW(handle, &characters, DWORD(characters.count), DWORD(FILE_NAME_NORMALIZED))
+
+	guard count > 0, count < characters.count else {
+		setError()
 
 		return nil
 	}
 
-	return _strdup(URL(filePath: path).resolvingSymlinksInPath().path)
+	let finalPath = String(decoding: characters.prefix(Int(count)), as: UTF16.self)
+	let share = "\\\\?\\UNC\\"
+	// A volume without a letter has a name that only works with this prefix.
+	let volume = "\\\\?\\Volume{"
+
+	return _strdup(finalPath.hasPrefix(share) ? "\\\\" + finalPath.dropFirst(share.count)
+		: finalPath.hasPrefix("\\\\?\\") && !finalPath.hasPrefix(volume) ? String(finalPath.dropFirst(4)) : finalPath)
 }
 
 /// The names that the shared sources use for functions of the C library.

@@ -5,9 +5,10 @@ set -u
 source=$(cd "$(dirname "$0")/../wired" && pwd)
 folder=$(mktemp -d); chmod 700 "$folder"
 mkfifo "$folder/input"
-WIRED_BIN="$1/wired/wired" python3 "$source/WiredMac/Tests/server.py" wired < "$folder/input" > "$folder/port" 2> "$folder/server.log" &
+WIRED_BIN="$1/wired/wired" python3 "$source/WiredMac/Tests/server.py" proxied < "$folder/input" > "$folder/port" 2> "$folder/server.log" &
 exec 3> "$folder/input"
-for _ in $(seq 100); do [ -s "$folder/port" ] && break; sleep 0.1; done
+for _ in $(seq 100); do [ "$(wc -l < "$folder/port")" -ge 2 ] && break; sleep 0.1; done
+"$(dirname "$0")/test-files.sh" "$(sed -n 2p "$folder/port")"
 export HOME="$folder" XDG_CONFIG_HOME="$folder" XDG_RUNTIME_DIR="$folder" LANG=de_DE.UTF-8 LANGUAGE=de GDK_BACKEND=x11 GSK_RENDERER=cairo
 address="127.0.0.1:$(head -1 "$folder/port")"
 
@@ -20,7 +21,8 @@ use() {
 	sleep 0.7
 	local arguments=("$address" admin secret "$page")
 	[ "$page" = Start ] && arguments=()
-	DISPLAY="$display" WIRED_LINES=$lines WIRED_PICTURE="$source/../tests/pictures/avatar.png" dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null 2>&1; exec "$@"' - \
+	# The settings belong to the identifier, so that a window doesn't change those of the others.
+	DISPLAY="$display" WIRED_ID="wired-$name" WIRED_LINES=$lines WIRED_PICTURE="$source/../tests/pictures/avatar.png" dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null 2>&1; exec "$@"' - \
 		"$window" "${arguments[@]}" > "$images/$name.log" 2>&1 &
 	sleep 9
 	local process; process=$(pgrep -f "^$window${arguments[*]:+ ${arguments[*]}}\$" | while read -r id; do grep -qz "WIRED_LINES=$lines\$" /proc/$id/environ && grep -qz "DISPLAY=$display\$" /proc/$id/environ && echo "$id"; done | head -1)
@@ -36,6 +38,25 @@ use() {
 }
 
 window=$2 images=$3
+# The rows of the files begin at 98 and are 32 high: the archive, Audio, Drop Box, folder, Incoming, Pictures, readme.txt, Uploads.
+use 124 files Files 0 "mousemove 400 290 click 1" & first=$!
+use 125 files-opened Files 0 "mousemove 400 130 click --repeat 2 --delay 60 1" "sleep 1" "mousemove 400 130 click --repeat 2 --delay 60 1" "sleep 1" "mousemove 670 66 click 1" & second=$!
+use 126 files-menu Files 0 "mousemove 400 130 click 3" & third=$!
+use 127 files-columns Files 0 "mousemove 594 28 click 1" "sleep 1" "mousemove 330 82 click 1" "sleep 1" "key Down" "sleep 1" "key Right" "sleep 1" & fourth=$!
+wait $first $second $third $fourth
+use 128 files-several Files 0 "mousemove 400 130 click 1" "keydown shift mousemove 400 226 click 1 keyup shift" "keydown ctrl mousemove 400 290 click 1 keyup ctrl" & first=$!
+use 129 files-new-folder Files 0 "mousemove 654 28 click 1" "sleep 1" "key ctrl+a" "type --delay 40 'Neue Uploads'" "sleep 1" & second=$!
+use 130 files-delete Files 0 "mousemove 400 290 click 3" "sleep 1" "mousemove 420 517 click 1" "sleep 1" & third=$!
+use 131 search Search 0 "type --delay 40 rec" "key Return" "sleep 2" & fourth=$!
+wait $first $second $third $fourth
+mkdir -p "$folder/Downloads"
+use 134 files-columns-again Files 0 "mousemove 594 28 click 1" "sleep 1" "mousemove 120 174 click 1" "sleep 1" "mousemove 120 282 click 1" "sleep 1" & third=$!
+use 132 transfers Files 0 "mousemove 400 98 click --repeat 2 --delay 60 1" "sleep 1" "mousemove 400 130 click 1" "mousemove 793 287 click 1" "sleep 1" "mousemove 120 350 click 1" "sleep 1" & first=$!
+use 133 files-preview Files 0 "mousemove 400 290 click 1" "sleep 1" "key ctrl+shift+y" "sleep 2" & second=$!
+wait $first $second $third
+find "$folder/Downloads" -type f | wc -l
+use 135 chat-found Chat 60 "key ctrl+f" "type --delay 40 'line 4'" "sleep 1" "key Return" "key Return" "sleep 1" & first=$!
+wait $first
 use 95 chat-typed Chat 0 "mousemove 520 612 click 1" "type --delay 40 'Hallo aus Linux <b>fett</b> & <span foreground=\"red\">rot</span>'" "key Return" & first=$!
 use 96 disconnect Chat 0 "mousemove 205 127 click 1" & second=$!
 use 97 collapsed Files 0 "mousemove 40 127 click 1" & third=$!

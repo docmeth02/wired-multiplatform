@@ -8,6 +8,8 @@ struct WiredCommands: Commands {
 
 	private var isConnected: Bool { session?.isConnected == true }
 
+	private var transcript: TranscriptController? { model.shownChat?.transcriptController }
+
 	var body: some Commands {
 		CommandGroup(replacing: .newItem) {
 			Button("Connect…") { model.show(.start) }
@@ -20,6 +22,18 @@ struct WiredCommands: Commands {
 
 			Button("Trackers", action: model.showTrackers)
 				.keyboardShortcut("r")
+		}
+
+		CommandGroup(after: .textEditing) {
+			Section {
+				Button("Find…") { transcript?.find() }
+					.keyboardShortcut("f")
+				Button("Find Next") { transcript?.findNext(forward: true) }
+					.keyboardShortcut("g")
+				Button("Find Previous") { transcript?.findNext(forward: false) }
+					.keyboardShortcut("g", modifiers: [.command, .shift])
+			}
+			.disabled(transcript == nil)
 		}
 
 		CommandGroup(before: .sidebar) {
@@ -94,6 +108,8 @@ struct WiredCommands: Commands {
 			}
 		}
 
+		fileCommands
+
 		CommandMenu("Chat") {
 			Button("Get Info") { session?.inspect(model.shownChat?.selectedPerson) }
 				.keyboardShortcut("i")
@@ -129,6 +145,58 @@ struct WiredCommands: Commands {
 		}
 
 		InvitationSections(session: session, invitations: session.invitations)
+	}
+
+	@CommandsBuilder
+	private var fileCommands: some Commands {
+		let actions = session.map { FileActions(model: model, session: $0) }
+		let page = model.shownSession?.page
+		let files = (page == .files ? session?.files.selectedFiles : page == .search ? session?.search.selectedFiles : nil) ?? []
+		let details = page == .search ? session?.search.details : session?.files.details
+		let showsFiles = page == .files || page == .search
+
+		CommandMenu("Files") {
+			Button("Back") { session?.files.goBack() }
+				.keyboardShortcut(.leftArrow, modifiers: .option)
+				.disabled(page != .files || session?.files.canGoBack != true)
+			Button("Forward") { session?.files.goForward() }
+				.keyboardShortcut(.rightArrow, modifiers: .option)
+				.disabled(page != .files || session?.files.canGoForward != true)
+			Button("Enclosing Folder") { session?.files.goUp() }
+				.keyboardShortcut(.upArrow, modifiers: .option)
+				.disabled(page != .files || session?.files.folder == RemotePath.root)
+
+			Divider()
+
+			Button("New Folder…") { model.sheet = session.map { .newFolder($0, folder: $0.files.folder) } }
+				.keyboardShortcut("n", modifiers: [.command, .shift])
+				.disabled(page != .files || actions?.canCreateFolder != true)
+			Button("Upload…") { actions?.chooseUploads() }
+				.keyboardShortcut("u", modifiers: [.command, .shift])
+				.disabled(page != .files || actions?.canUpload != true)
+			Button("Upload Folder…") { actions?.chooseUploadedFolder() }
+				.disabled(page != .files || actions?.canUpload != true || actions?.canCreateFolder != true)
+
+			Divider()
+
+			Button("Open") { files.first.map { actions?.open($0) } }
+				.keyboardShortcut("o")
+				.disabled(actions?.canOpen(files) != true)
+			Button("Show in Files") { files.first.map { actions?.showInFiles($0.path) } }
+				.disabled(page != .search || files.count != 1)
+			Button("Copy Name") { actions?.copyNames(of: files) }
+				.disabled(files.isEmpty)
+			Button("Preview") { actions?.preview(files) }
+				.keyboardShortcut("y", modifiers: [.command, .shift])
+				.disabled(actions?.canPreview(files) != true)
+			Button("Download") { actions?.download(files) }
+				.keyboardShortcut("d", modifiers: [.command, .shift])
+				.disabled(actions?.canDownload(files) != true)
+			Button(details?.isShown == true && showsFiles ? "Hide Info" : "Get Info") { details?.isShown.toggle() }
+				.disabled(!showsFiles)
+			Button("Delete…") { actions?.delete(files) }
+				.disabled(actions?.canDelete(files) != true)
+		}
 	}
 
 	private func show(_ page: SessionPage) {

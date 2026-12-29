@@ -85,6 +85,91 @@ func checkPictures(in folder: URL) async {
 	check("a text can't", await Icon.data(from: folder.appendingPathComponent("text.png")) == nil)
 }
 
+/// Where files from a server may go: WiredProbe paths
+func checkPaths() throws {
+	func check(_ what: String, _ isRight: Bool) {
+		guard isRight else { fatalError("wrong: \(what)") }
+
+		print("ok   \(what)")
+	}
+
+	let manager = FileManager.default
+	let folder = try manager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: manager.temporaryDirectory, create: true).resolvingLinks()
+	let downloads = folder.appending(path: "downloads"), outside = folder.appending(path: "outside")
+
+	defer { try? manager.removeItem(at: folder) }
+
+	try manager.createDirectory(at: downloads, withIntermediateDirectories: true)
+	try manager.createDirectory(at: outside, withIntermediateDirectories: true)
+
+	/// Everything that is there, with the names of folders in front.
+	func names(in folder: URL) -> Set<String> {
+		Set((manager.enumerator(atPath: folder.path)?.allObjects as? [String] ?? []).map { $0.replacingOccurrences(of: "\\", with: system == "Windows" ? "/" : "\\") })
+	}
+
+	func plan(_ paths: [String]) throws -> DownloadPlan {
+		try DownloadPlan(try paths.map { path in
+			try RemoteFile(Fields([path.hasSuffix("/") ? String(path.dropLast()) : path, path.hasSuffix("/") ? "1" : "0", "1", "", ""].joined(separator: "\u{1C}")))
+		}, of: "/shared", into: downloads)
+	}
+
+	func save(_ item: TransferItem, _ text: String) throws -> URL {
+		let location = try DownloadLocation(item.url.lastPathComponent, in: item.url.deletingLastPathComponent())
+
+		try location.open(at: 0).write(Data(text.utf8))
+
+		return try location.complete()
+	}
+
+	let hostile = try plan(["/shared/../up.txt", "/elsewhere/a.txt", "/shared/..", "/shared/./dot.txt", "/shared/..\\..\\outside\\back.txt",
+		"/shared/readme.txt:stream", "/shared/NUL", "/shared/con.txt", "/shared/end. .", "/shared/C:\\Windows\\x.txt", "/shared/what?*.txt"])
+
+	for item in hostile.items {
+		_ = try save(item, item.remotePath)
+	}
+
+	check("nothing gets out of the folder", names(in: outside).isEmpty && names(in: folder).allSatisfy { $0.hasPrefix("downloads") || $0 == "outside" })
+	check("names with dots are left out", hostile.skippedCount == 4)
+	check("every other file is there", names(in: downloads).count == 7 && !names(in: downloads).contains { $0.contains("/") })
+
+	for item in hostile.items {
+		guard let data = try? Data(contentsOf: item.url), data == Data(item.remotePath.utf8) else { fatalError("wrong content: \(item.url.path)") }
+	}
+
+	check("every file has its content", true)
+
+	if system == "Windows" {
+		check("names are changed for Windows", names(in: downloads) == [".._.._outside_back.txt", "readme.txt_stream", "NUL_", "con_.txt", "end___",
+			"C__Windows_x.txt", "what__.txt"])
+		check("a file has the mark of the web", (try? Data(contentsOf: URL(filePath: hostile.items[0].url.path + ":Zone.Identifier")))?.isEmpty == false)
+	}
+
+	let two = try plan(["/shared/twice.txt"]).items[0]
+
+	check("a name that is taken gets a number", try save(two, "1").lastPathComponent == "twice.txt" && save(two, "2").lastPathComponent == "twice 2.txt")
+
+	let deep = "/shared/" + (1...12).map { "folder \($0) with a long name" }.joined(separator: "/") + "/file.txt"
+
+	check("a long path works", try save(plan([deep]).items[0], "deep").path.count > 300)
+
+	do {
+		try manager.createSymbolicLink(at: downloads.appending(path: "link"), withDestinationURL: outside)
+	} catch {
+		// Windows only allows it to developers and administrators.
+		return print("     no links: \(error.localizedDescription)")
+	}
+
+	check("a link is not followed", try plan(["/shared/link/a.txt"]).items.isEmpty)
+
+	func opens(_ path: String) -> Bool {
+		(try? LocalFile(writing: downloads.appending(path: path), from: 0)) != nil
+	}
+
+	try manager.createSymbolicLink(at: downloads.appending(path: "linked.txt"), withDestinationURL: outside.appending(path: "new.txt"))
+	check("no file is opened behind a link", !opens("link/a.txt") && !opens("linked.txt") && opens("own.txt"))
+	check("nothing is behind the links", names(in: outside).isEmpty)
+}
+
 /// Two users on a real server, through the model of Wired Client: WiredProbe <host:port>
 @MainActor
 func run() async throws {
@@ -105,20 +190,24 @@ func run() async throws {
 			alerts: AlertQueue(), reservedPaths: ReservedPaths())
 	}
 
+	let alex = try await logIn("Alex", login: "admin")
+	let mira = try await logIn("Mira", login: "guest")
+
 	func wait(_ what: String, until condition: () -> Bool) async throws {
 		let deadline = ContinuousClock.now + .seconds(10)
 
 		while !condition() {
-			guard ContinuousClock.now < deadline else { fatalError("timeout: \(what)") }
+			guard ContinuousClock.now < deadline else {
+				let transfers = alex.transfers.transfers.map { "\($0.name): \($0.state), \($0.failure ?? "no error")" }
+
+				fatalError("timeout: \(what)\n\(transfers.joined(separator: "\n"))")
+			}
 
 			try await Task.sleep(for: .milliseconds(10))
 		}
 
 		print("ok   \(what)")
 	}
-
-	let alex = try await logIn("Alex", login: "admin")
-	let mira = try await logIn("Mira", login: "guest")
 
 	print("     \(alex.serverInfo.name), \(alex.security.protocolVersion), \(alex.security.cipher)")
 	try await wait("both see each other") { alex.publicChat.people.map(\.nick) == ["Alex", "Mira"] }
@@ -128,6 +217,28 @@ func run() async throws {
 	try await wait("topic arrives") { mira.publicChat.topic?.text == "Friday at 20:00" }
 	alex.files.open(RemotePath.root)
 	try await wait("folder is listed") { alex.files.listings[RemotePath.root]?.isLoading == false }
+
+	let folder = FileManager.default.temporaryDirectory.appending(path: "wired-probe-\(UUID().uuidString)")
+	let content = Data((0..<3_000_000).map { UInt8(truncatingIfNeeded: $0 / 7) })
+
+	try FileManager.default.createDirectory(at: folder.appending(path: "sent/below"), withIntermediateDirectories: true)
+	try content.write(to: folder.appending(path: "sent/below/Käse.bin"))
+	try Data("text".utf8).write(to: folder.appending(path: "sent/a.txt"))
+
+	defer { try? FileManager.default.removeItem(at: folder) }
+
+	settings.downloadFolder = folder.appending(path: "received", directoryHint: .isDirectory)
+	try FileManager.default.createDirectory(at: settings.downloadFolder, withIntermediateDirectories: true)
+	alex.transfers.upload(folder.appending(path: "sent"), to: RemotePath.root)
+	try await wait("folder is uploaded") { alex.transfers.transfers.last?.state == .finished }
+	alex.files.reload()
+	try await wait("it is in the list") { alex.files.listings[RemotePath.root]?.files.contains { $0.path == "/sent" } == true }
+	alex.transfers.download(alex.files.listings[RemotePath.root]!.files.first { $0.path == "/sent" }!)
+	try await wait("folder is downloaded") { alex.transfers.transfers.allSatisfy { $0.state == .finished } }
+
+	guard let received = try? Data(contentsOf: folder.appending(path: "received/sent/below/Käse.bin")), received == content else { fatalError("the file is another one") }
+
+	print("ok   the file is the same")
 	mira.close()
 	try await wait("leaving arrives") { alex.publicChat.people.count == 1 }
 	alex.publicChat.transcript.entries.forEach { print("     | \($0.plainText)") }
@@ -136,6 +247,8 @@ func run() async throws {
 
 if CommandLine.arguments.dropFirst().first == "passwords" {
 	try await checkPasswords()
+} else if CommandLine.arguments.dropFirst().first == "paths" {
+	try checkPaths()
 } else if CommandLine.arguments.dropFirst().first == "pictures" {
 	await checkPictures(in: URL(fileURLWithPath: CommandLine.arguments.dropFirst(2).first ?? "tests/pictures"))
 } else {

@@ -56,6 +56,11 @@ enum Avatar {
 		}
 	}
 
+	/// The one for a white background.
+	static func colorOnPaper(of nick: String) -> NSColor {
+		colors[index(of: nick)]
+	}
+
 	private static func index(of nick: String) -> Int {
 		nick.unicodeScalars.reduce(0) { $0 + Int($1.value) } % colors.count
 	}
@@ -75,6 +80,9 @@ extension NSApplication {
 
 	/// The views only ask for it because of a fault in macOS 14.
 	var currentEvent: Event? { nil }
+
+	/// The lists here keep the focus while the user moves through them.
+	var isMovingThroughList: Bool { false }
 }
 
 /// The pointer keeps its shape above the lines between the parts of a page.

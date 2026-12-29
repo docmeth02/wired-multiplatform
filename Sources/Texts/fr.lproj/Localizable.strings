@@ -1,4 +1,4 @@
-/* What the catalogue of the Mac app doesn't have. */
+/* What the catalogue of the Mac app says differently or doesn't have. */
 "File" = "Fichier";
 "Edit" = "Édition";
 "Window" = "Fenêtre";
@@ -11,3 +11,8 @@
 "Taskbar" = "Barre des tâches";
 "Ask for attention in the taskbar" = "Attirer l’attention dans la barre des tâches";
 "%@: ask for attention in the taskbar" = "%@ : attirer l’attention dans la barre des tâches";
+"Upload Folder…" = "Envoyer un dossier…";
+"Enclosing Folder" = "Dossier parent";
+"Ascending" = "Croissant";
+"Descending" = "Décroissant";
+"Show in Finder" = "Afficher dans le dossier";

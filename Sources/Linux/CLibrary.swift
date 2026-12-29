@@ -1,3 +1,4 @@
+import CWired
 import Foundation
 import Glibc
 
@@ -15,15 +16,48 @@ enum Darwin {
 let RENAME_EXCL = 1
 
 /// Fails if there is something with the new name.
-func renamex_np(_ from: String, _ to: String, _ flags: UInt32) -> Int32 {
-	// Glibc has renameat2, but its module for Swift doesn't show it. A link fails in the same way if the name is taken.
-	guard link(from, to) == 0 else { return -1 }
+func renamex_np(_ from: String, _ to: String, _ flags: UInt32) -> Int32 { wired_rename_to_new(from, to) }
 
-	return unlink(from)
+/// Not a flag of Linux, see `open`.
+let O_NOFOLLOW_ANY: Int32 = 1 << 30
+
+/// Like the function of the C library, but it knows the flag of macOS that allows no links on the way.
+func open(_ path: String, _ flags: Int32, _ mode: mode_t) -> Int32 {
+	guard flags & O_NOFOLLOW_ANY != 0 else { return Glibc.open(path, flags, mode) }
+
+	let names = path.split(separator: "/").map(String.init)
+
+	guard path.hasPrefix("/"), let last = names.last else {
+		errno = EINVAL
+
+		return -1
+	}
+
+	var folder = Glibc.open("/", O_DIRECTORY | O_CLOEXEC)
+
+	for name in names.dropLast() where folder >= 0 {
+		let next = openat(folder, name, O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | pathOnly)
+		let error = errno
+
+		Glibc.close(folder)
+		// This is also the error for a link, because that is no folder.
+		errno = error
+		folder = next
+	}
+
+	guard folder >= 0 else { return -1 }
+
+	let descriptor = openat(folder, last, flags & ~O_NOFOLLOW_ANY | O_NOFOLLOW, mode)
+	let error = errno
+
+	Glibc.close(folder)
+	errno = error
+
+	return descriptor
 }
 
-/// Refuses links only at the end of the path.
-let O_NOFOLLOW_ANY = O_NOFOLLOW
+/// O_PATH, which the module for Swift doesn't show. It also opens folders that nobody may list.
+private let pathOnly: Int32 = 0o10000000
 
 extension URL {
 	static var settingsFolder: URL {
@@ -32,5 +66,6 @@ extension URL {
 	}
 
 	static var cachesDirectory: URL { FileManager.default.homeDirectoryForCurrentUser.appending(path: ".cache") }
-	static var downloadsDirectory: URL { FileManager.default.homeDirectoryForCurrentUser.appending(path: "Downloads") }
+	/// It has another name in other languages.
+	static var downloadsDirectory: URL { FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] }
 }

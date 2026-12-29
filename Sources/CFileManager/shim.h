@@ -1,0 +1,65 @@
+/* Shows a file in Explorer, or in the file manager of Linux. */
+
+#ifndef WIRED_FILE_MANAGER_H
+#define WIRED_FILE_MANAGER_H
+
+#ifdef _WIN32
+
+#include <windows.h>
+#include <shlobj.h>
+
+/* The path has to have backslashes. */
+static inline void wired_file_manager_show(const wchar_t *path) {
+	PIDLIST_ABSOLUTE item = NULL;
+
+	if(SUCCEEDED(SHParseDisplayName(path, NULL, &item, 0, NULL))) {
+		SHOpenFolderAndSelectItems(item, 0, NULL, 0);
+		ILFree(item);
+	}
+}
+
+#else
+
+#include <gio/gio.h>
+
+static inline void wired_file_manager_open(char *folder) {
+	g_app_info_launch_default_for_uri_async(folder, NULL, NULL, NULL, NULL);
+	g_free(folder);
+}
+
+/* Not every file manager can select a file. Then this opens its folder. */
+static inline void wired_file_manager_finished(GObject *connection, GAsyncResult *result, gpointer folder) {
+	GVariant *answer = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), result, NULL);
+
+	if(answer) {
+		g_variant_unref(answer);
+		g_free(folder);
+	} else {
+		wired_file_manager_open((char *) folder);
+	}
+}
+
+static inline void wired_file_manager_show(const char *path) {
+	GDBusConnection *connection = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+	GFile *file = g_file_new_for_path(path);
+	GFile *folder = g_file_get_parent(file);
+	char *uri = g_file_get_uri(file);
+	char *folder_uri = g_file_get_uri(folder ? folder : file);
+	const char *uris[] = { uri, NULL };
+
+	if(connection) {
+		g_dbus_connection_call(connection, "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1",
+			"ShowItems", g_variant_new("(^ass)", uris, ""), NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, wired_file_manager_finished, folder_uri);
+		g_object_unref(connection);
+	} else {
+		wired_file_manager_open(folder_uri);
+	}
+
+	g_free(uri);
+	g_clear_object(&folder);
+	g_object_unref(file);
+}
+
+#endif
+
+#endif

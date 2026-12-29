@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 #endif
 
-let kLSQuarantineAgentNameKey = "", kLSQuarantineTypeKey = "", kLSQuarantineTypeOtherDownload = ""
+let kLSQuarantineAgentNameKey = "agent", kLSQuarantineTypeKey = "type", kLSQuarantineTypeOtherDownload = "download"
 
 extension URLResourceValues {
 	/// Linux asks nobody before it opens a download, but a new file can't be run either.

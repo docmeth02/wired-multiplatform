@@ -21,7 +21,7 @@ struct TranscriptView: View {
 					let index = entries.startIndex + entry.id - (entries.first?.id ?? 0)
 
 					TranscriptRow(entry: entry, previous: index > entries.startIndex ? entries[index - 1] : nil,
-						isFirstUnread: entry.id == firstUnreadID && index > entries.startIndex, style: style)
+						isFirstUnread: entry.id == firstUnreadID && index > entries.startIndex, style: style.marking(entry, for: controller.search))
 				}
 			}
 			.padding(.horizontal, 20)
@@ -58,6 +58,7 @@ struct TranscriptView: View {
 		case .end: position.scrollTo(edge: .bottom)
 		case .pageUp: position.scrollTo(y: max(metrics.offset - page, 0))
 		case .pageDown: position.scrollTo(y: min(metrics.offset + page, max(metrics.contentHeight - metrics.height, 0)))
+		case .entry(let id): position.scrollTo(id: id, anchor: .center)
 		}
 	}
 }
@@ -197,6 +198,8 @@ private struct TranscriptStyle {
 	private let font: Font
 	/// Whether the user has chosen colors, which nicks must not disturb.
 	private let hasOwnColors: Bool
+	/// What the user searches for, if the entry has it.
+	private var mark: (text: String, color: Color)?
 
 	init(_ look: ChatLook) {
 		let appearance = look.appearance
@@ -214,6 +217,29 @@ private struct TranscriptStyle {
 		hasOwnColors = ownColor != nil
 		backgroundColor = (appearance.backgroundColor ?? appearance.textColor?.opposite).map(Color.init) ?? Color(nsColor: .textBackgroundColor)
 		lineSpacing = isCompact ? 2 : (size * 0.2).rounded()
+	}
+
+	/// The same with what was found in the entry marked, and more so in the one that the search is at.
+	func marking(_ entry: Transcript.Entry, for search: TranscriptSearch?) -> Self {
+		guard let search, !search.text.isEmpty else { return self }
+
+		var style = self
+
+		style.mark = (search.text, entry.id == search.current ? .orange.opacity(0.7) : .yellow.opacity(0.35))
+
+		return style
+	}
+
+	private func marked(_ text: AttributedString) -> AttributedString {
+		guard let mark else { return text }
+
+		var result = text
+
+		for range in TranscriptSearch.ranges(of: mark.text, in: String(text.characters)).compactMap({ Range($0, in: text) }) {
+			result[range].backgroundColor = mark.color
+		}
+
+		return result
 	}
 
 	/// The time, if the user wants to see it after such a pause, or the day when a new one has begun. It must stay true, so
@@ -239,7 +265,13 @@ private struct TranscriptStyle {
 
 	/// The time before a line of a compact chat.
 	func time(of entry: Transcript.Entry) -> AttributedString {
-		isCompact && options.showsTimes ? small(entry.date.timeDescription + "  ") : AttributedString()
+		guard isCompact, options.showsTimes else { return AttributedString() }
+
+		var style = self
+
+		style.mark = nil // the search doesn't look at the times
+
+		return style.small(entry.date.timeDescription + "  ")
 	}
 
 	func name(_ nick: String, followedBy separator: String = "") -> AttributedString {
@@ -248,7 +280,7 @@ private struct TranscriptStyle {
 		result.font = font.weight(.semibold)
 		result.foregroundColor = hasOwnColors ? color : Color(nsColor: Avatar.textColor(of: nick))
 
-		return result
+		return marked(result)
 	}
 
 	func small(_ text: String) -> AttributedString {
@@ -257,7 +289,7 @@ private struct TranscriptStyle {
 		result.font = smallFont
 		result.foregroundColor = secondaryColor
 
-		return result
+		return marked(result)
 	}
 
 	/// The text of a user with links, highlights and perhaps smileys.
@@ -289,7 +321,7 @@ private struct TranscriptStyle {
 			}
 		}
 
-		return result
+		return marked(result)
 	}
 }
 

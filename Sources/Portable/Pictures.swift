@@ -57,6 +57,16 @@ extension CGImage {
 
 		return Picture(data, limits: limits, isEncoded: false).flatMap(\.image)
 	}
+
+	/// Decodes any image in a size that fits a screen, whatever size it claims to have.
+	static func shown(_ data: Data) -> CGImage? {
+		let limits = wired_picture_limits(maximum_width: Int32(maximumShownArea), maximum_height: Int32(maximumShownArea),
+			maximum_area: Int64(maximumShownArea), pixels: 4096)
+
+		return Picture(data, limits: limits, isEncoded: false).flatMap(\.image)
+	}
+
+	private static let maximumShownArea = 100_000_000
 }
 
 /// What `wired_picture_read()` made of a picture.

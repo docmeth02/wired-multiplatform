@@ -6,6 +6,7 @@ import Foundation
 final class TranscriptController {
 	enum Target: Equatable {
 		case start, end, pageUp, pageDown
+		case entry(Transcript.Entry.ID)
 	}
 
 	/// Where the view is in the text.
@@ -23,6 +24,8 @@ final class TranscriptController {
 	}
 
 	private(set) var request = Request()
+	/// There as long as the user searches the text.
+	private(set) var search: TranscriptSearch?
 
 	/// Whether the user sees the end of the text, where new lines appear.
 	@ObservationIgnored private(set) var isAtEnd = true
@@ -41,6 +44,32 @@ final class TranscriptController {
 
 	func scrollToEnd() {
 		scroll(to: .end)
+	}
+
+	/// Shows the field for the search, or gives it the focus.
+	func find() {
+		let search = search ?? TranscriptSearch()
+
+		self.search = search
+		search.takeFocus()
+	}
+
+	func findNext(forward: Bool) {
+		guard let search else { return find() }
+
+		search.move(forward: forward)
+		showMatch()
+	}
+
+	/// Scrolls to the entry that was found.
+	func showMatch() {
+		if let id = search?.current {
+			scroll(to: .entry(id))
+		}
+	}
+
+	func endSearch() {
+		search = nil
 	}
 
 	/// The view tells where it is.

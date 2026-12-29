@@ -57,7 +57,7 @@ struct SettingsView: View {
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 		}
 		// The window can be made smaller and larger here.
-		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.frame(minWidth: 660, maxWidth: .infinity, minHeight: 440, maxHeight: .infinity)
 	}
 
 	@ViewBuilder

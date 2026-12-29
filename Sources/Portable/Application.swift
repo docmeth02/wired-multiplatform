@@ -24,11 +24,50 @@ enum SettingsView {
 }
 #endif
 
+/// The files that are shown in windows of their own, see Views/Previews.swift.
 @MainActor
 final class Previews {
-	func show<Preview, Kind>(_ preview: Preview, as kind: Kind, of session: Session.ID) {}
-	func close(of session: Session.ID) {}
-	func closeAll() {}
+	struct Preview: Identifiable {
+		let id = UUID()
+		let url: URL
+		let kind: PreviewKind
+		let session: Session.ID
+	}
+
+	/// What opens and closes the window for a preview.
+	var openWindow: (Preview.ID) -> Void = { _ in }
+	var closeWindow: (Preview.ID) -> Void = { _ in }
+
+	private var previews: [Preview] = []
+
+	subscript(id: Preview.ID) -> Preview? { previews.first { $0.id == id } }
+
+	/// Shows a file, whose folder is removed when the window closes.
+	func show(_ url: URL, as kind: PreviewKind, of session: Session.ID) {
+		let preview = Preview(url: url, kind: kind, session: session)
+
+		previews.append(preview)
+		openWindow(preview.id)
+	}
+
+	func close(of session: Session.ID) {
+		previews.filter { $0.session == session }.forEach(close)
+	}
+
+	func closeAll() {
+		previews.forEach(close)
+	}
+
+	func didClose(_ id: Preview.ID) {
+		guard let index = previews.firstIndex(where: { $0.id == id }) else { return }
+
+		Transfers.removePreview(in: previews.remove(at: index).url.deletingLastPathComponent())
+	}
+
+	private func close(_ preview: Preview) {
+		closeWindow(preview.id)
+		didClose(preview.id)
+	}
 }
 
 struct OldSettings {

@@ -2,7 +2,7 @@
 
 The client of [Wired Classic](https://github.com/docmeth02/wired), chat, news and file sharing over TLS, on its way to Windows and Linux.
 
-**There is nothing to download yet.** This is a trial: it uses the sources of the Mac client, with [TepUI](https://github.com/vindhyadatascience/TepUI) in place of SwiftUI. Connecting, a simple chat, news, a list of files and accounts already work on both.
+**There is nothing to download yet.** It uses the sources of the Mac client, with [TepUI](https://github.com/vindhyadatascience/TepUI) in place of SwiftUI. Chat, private messages, news, files with uploads and downloads, search and accounts already work on both. The first preview is being prepared.
 
 ![The chat on Windows](docs/images/windows-chat.png)
 

@@ -8,9 +8,16 @@ struct WindowApp: App {
 		Window("Wired Classic", id: "main") {
 			MainView(model: delegate.model.app)
 				.modifier(QuitQuestion(delegate: delegate))
+				.modifier(UploadDialog())
+				.modifier(PreviewWindows(previews: delegate.model.app.previews))
 		}
 		.defaultSize(width: 1180, height: 760)
 		.commands { WiredCommands(model: delegate.model.app) }
+
+		WindowGroup("Preview", id: PreviewWindows.id, for: Previews.Preview.ID.self) { $id in
+			PreviewView(previews: delegate.model.app.previews, id: id)
+		}
+		.defaultSize(width: 640, height: 700)
 
 		SwiftUI.Settings {
 			SettingsView(model: delegate.model.app)
