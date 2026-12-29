@@ -12,7 +12,7 @@ Client and server app are a Flatpak each, so they run on every distribution that
 flatpak install --user <the file you downloaded>
 ```
 
-It gets the runtime of GNOME from Flathub, if you don't have that yet. Then you find Wired Classic among your applications.
+It gets the runtime of GNOME from Flathub, if you don't have that yet. Then you find Wired Classic among your applications. If it isn't there, sign out and in again: a desktop only looks for Flatpak apps from the next login on, if Flatpak itself is new.
 
 To update, install the newer file in the same way. The client tells you once when there is one; you can turn that off in the settings under Connections.
 
