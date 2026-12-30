@@ -77,6 +77,11 @@ public func CGImageSourceCreateThumbnailAtIndex(_ source: CGImageSource, _ index
 	let side = max(options?[kCGImageSourceThumbnailMaxPixelSize] as? Int ?? maximumArea, 1)
 
 	if let animation = source.animation {
+		let longer = max(source.header.width, source.header.height)
+		// Only by whole numbers while it plays, for the time that it takes: each frame is seen for a moment, and can be up to twice as
+		// large. Whoever wants one picture has the first frame, and that size counts.
+		let side = animation.isPlaying || index > 0 ? longer / max(longer / side, 1) : side
+
 		return animation.image(at: index).flatMap { $0.shrunk(to: side).image }
 	}
 

@@ -26,6 +26,8 @@ final class GIFAnimation {
 	/// The canvas as it was before a frame that is taken away again.
 	private var savedCanvas: Pixels?
 	private var nextIndex = 0
+	/// Whether somebody has seen more than the first frame.
+	private(set) var isPlaying = false
 
 	init?(_ data: Data) {
 		var reader = Reader(bytes: [UInt8](data), position: 6)
@@ -81,6 +83,8 @@ final class GIFAnimation {
 	/// This is fast for the frame after the last one.
 	func image(at index: Int) -> Pixels? {
 		guard frames.indices.contains(index) else { return nil }
+
+		isPlaying = isPlaying || index > 0
 
 		if index < nextIndex - 1 {
 			clear(0, 0, canvas.width, canvas.height)
