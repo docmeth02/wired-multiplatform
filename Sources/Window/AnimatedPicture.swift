@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The counterpart of Views/AnimatedPicture.swift: shows the frames of a picture above its still image, as long as it is on the page.
+/// The counterpart of Views/AnimatedPicture.swift: shows the frames of a picture above its still image, as long as it is in view.
 struct AnimatedPicture: View {
 	/// More animations don't move at the same time.
 	private static let maximumMovingCount = 8
@@ -22,6 +22,7 @@ struct AnimatedPicture: View {
 	@State private var image: CGImage?
 	/// The next frame.
 	@State private var index = 0
+	@State private var isInView = true
 
 	var body: some View {
 		Group {
@@ -35,8 +36,10 @@ struct AnimatedPicture: View {
 		}
 		.allowsHitTesting(false)
 		.accessibilityHidden(true)
-		.task(id: playback.isPlaying(motion)) {
-			if playback.isPlaying(motion) {
+		// Outside of a scroll view it always is.
+		.onGeometryChange(for: Bool.self) { $0.bounds(of: .scrollView)?.intersects(CGRect(origin: .zero, size: $0.size)) ?? true } action: { isInView = $0 }
+		.task(id: isInView && playback.isPlaying(motion)) {
+			if isInView, playback.isPlaying(motion) {
 				await play()
 			}
 		}

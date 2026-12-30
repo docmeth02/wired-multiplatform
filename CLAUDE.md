@@ -14,9 +14,11 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 | Server on Windows | `wired` runs there since pull request 6 of the `wired` repository, with line endings of Windows and letters like ü in its folder since pull request 7 |
 | App for the server | complete on both systems, also from its packages: a ZIP of 129 MB for Windows, a Flatpak of 23 MB for Linux |
 | `wired`, branch `libwired-windows` | 2.1 beta 1 with the port and the pull requests 1 to 11. The submodule points to it. Preview 2 has 1 to 10; 11 makes the files of SQLite private on Windows from the beginning |
-| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 10 are accepted by its author, 11 to 15 are open; the rest follows in small ones |
+| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 10 are accepted by its author, 11 to 16 are open; the rest follows in small ones. Its branch `sync/upstream` has the state of its author of 30 December with our changes on top, and is being compared with `wired` on both systems before it replaces that |
 
 **Preview 2 is released** since 30 December 2026, tag `v2.1-preview2`, with the sources of 2.1 beta 1. The server passes all of its tests on Windows and Linux with SQLite, and so does the model of the server app. The four packages were tried in new accounts, on Windows without administrator rights, and by the user. Preview 1 was 2.0 RC 1, on 29 December, tag `v2.0-preview1`.
+
+After preview 2: an animated picture only plays while it is in view.
 
 ## Plan
 
