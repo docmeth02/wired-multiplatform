@@ -10,17 +10,18 @@ Open tasks and the state of work are not in this file; `local/NOTES.md` says whe
 |---|---|---|
 | 1, 29 December 2026 | `v2.0-preview1` | 2.0 RC 1 |
 | 2, 30 December 2026 | `v2.1-preview2` | 2.1 beta 1 |
+| 3, 30 December 2026 | `v2.1-preview3` | 2.1 beta 1 |
 
 The submodule points to the branch `libwired-windows` of `wired`, which has the port. TepUI comes from the branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). The next previews follow the versions for the Mac, and what people report comes first.
 
 ## Release
 
-One release on GitHub for each preview, for example "Wired Classic 2.1 preview 2" with the tag `v2.1-preview2`, marked as a prerelease. It has four files:
+One release on GitHub for each preview, for example "Wired Classic 2.1 preview 3" with the tag `v2.1-preview3`, marked as a prerelease. It has four files:
 
 | | Windows | Linux |
 |---|---|---|
-| Client | `Wired-Classic-2.1-preview2-windows.zip` | `Wired-Classic-2.1-preview2-linux.flatpak` |
-| Server | `Wired-Classic-Server-2.1-preview2-windows.zip` | `Wired-Classic-Server-2.1-preview2-linux.flatpak` |
+| Client | `Wired-Classic-2.1-preview3-windows.zip` | `Wired-Classic-2.1-preview3-linux.flatpak` |
+| Server | `Wired-Classic-Server-2.1-preview3-windows.zip` | `Wired-Classic-Server-2.1-preview3-linux.flatpak` |
 
 Only with the user's word, in this order:
 

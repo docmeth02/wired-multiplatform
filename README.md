@@ -80,12 +80,12 @@ For a computer without a screen there is [the server with Docker](https://github
 
 ## Download
 
-**Wired Classic 2.1 preview 2**
+**Wired Classic 2.1 preview 3**
 
 | | Windows | Linux |
 |---|---|---|
-| **Wired Classic** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview2/Wired-Classic-2.1-preview2-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview2/Wired-Classic-2.1-preview2-linux.flatpak) |
-| **Wired Classic Server** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview2/Wired-Classic-Server-2.1-preview2-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview2/Wired-Classic-Server-2.1-preview2-linux.flatpak) |
+| **Wired Classic** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-2.1-preview3-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-2.1-preview3-linux.flatpak) |
+| **Wired Classic Server** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-Server-2.1-preview3-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-Server-2.1-preview3-linux.flatpak) |
 
 | | Needs |
 |---|---|
