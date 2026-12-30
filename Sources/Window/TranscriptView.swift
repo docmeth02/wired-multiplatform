@@ -80,9 +80,11 @@ private struct TranscriptScrollView: View {
 
 	/// How much is visible above the entry where the user begins.
 	private static let openingMargin = 60.0
+	private static let openingAttempts = 10
 
 	@State private var position = ScrollPosition(edge: .bottom)
 	@State private var hasSize = false
+	@State private var opening: Task<Void, Never>?
 
 	var body: some View {
 		let entries = transcript.entries
@@ -127,7 +129,10 @@ private struct TranscriptScrollView: View {
 				position.scrollTo(y: controller.metrics.offset)
 			}
 		}
-		.onDisappear { controller.entries = nil }
+		.onDisappear {
+			opening?.cancel()
+			controller.entries = nil
+		}
 		.onChange(of: transcript.revision) { controller.entries = entries }
 		.onChange(of: entries.last?.id) { controller.entries = entries }
 		.onChange(of: controller.request) { scroll(to: controller.request.target) }
@@ -149,21 +154,26 @@ private struct TranscriptScrollView: View {
 		case .opening(let id):
 			guard metrics.height > 0 else { return }
 
-			if transcript.entries.contains(where: { $0.id == id }) {
-				position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: min(Self.openingMargin / metrics.height, 0.5)))
-			}
-
-			// Until it is there, the view still tells of its old place, often the end: what is there would count as read. And where
-			// all of the text fits, it doesn't tell anything.
-			Task {
-				try? await Task.sleep(for: .milliseconds(300))
-
-				guard controller.openingID == id else { return }
-
-				controller.opened()
-				controller.moved(to: controller.metrics)
-			}
+			opening?.cancel()
+			opening = Task { await open(at: id) }
 		}
+	}
+
+	/// Goes to where the user begins to read, again if the lines only get their size afterwards. Until it is there, nothing
+	/// counts as read: the view still tells of its old place, which often is the end.
+	private func open(at id: Transcript.Entry.ID) async {
+		for _ in 0..<Self.openingAttempts where transcript.entries.contains(where: { $0.id == id }) {
+			let metrics = controller.metrics
+
+			position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: min(Self.openingMargin / metrics.height, 0.5)))
+
+			guard (try? await Task.sleep(for: .milliseconds(150))) != nil, controller.openingID == id else { return }
+
+			if controller.metrics == metrics, controller.visibleIDs.contains(id) { break }
+		}
+
+		controller.opened()
+		controller.moved(to: controller.metrics)
 	}
 }
 
