@@ -29,7 +29,7 @@ modules:
       - cp -a lib/. /app/lib/
       - install -Dm644 com.zanka.WiredClassicServer.desktop -t /app/share/applications
       - install -Dm644 com.zanka.WiredClassicServer.metainfo.xml -t /app/share/metainfo
-      - install -Dm644 com.zanka.WiredClassicServer.png -t /app/share/icons/hicolor/128x128/apps
+      - install -Dm644 com.zanka.WiredClassicServer.png -t /app/share/icons/hicolor/512x512/apps
     sources:
       - type: dir
         path: .
