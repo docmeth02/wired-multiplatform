@@ -2,31 +2,18 @@
 
 Wired Classic and Wired Classic Server for Windows and Linux. Both are the SwiftUI apps for the Mac from the [wired](https://github.com/docmeth02/wired) repository, with [TepUI](https://github.com/vindhyadatascience/TepUI) in place of SwiftUI.
 
-**Keep "State" and "Plan" up to date: change them in the same commit as the work.**
+Open tasks and the state of work are not in this file; `local/NOTES.md` says where they are. What doesn't work yet is in `docs/compatibility.md`.
 
-## State
+## Versions
 
-*30 December 2026*
+| Preview | Tag | Sources of `wired` |
+|---|---|---|
+| 1, 29 December 2026 | `v2.0-preview1` | 2.0 RC 1 |
+| 2, 30 December 2026 | `v2.1-preview2` | 2.1 beta 1 |
 
-| | |
-|---|---|
-| Client | does what the Mac app 2.1 beta 1 does, on both systems, except for the points under "Open". Packages: a ZIP of 140 MB for Windows, a Flatpak of 23 MB for Linux |
-| Server on Windows | `wired` runs there since pull request 6 of the `wired` repository, with line endings of Windows and letters like ü in its folder since pull request 7 |
-| App for the server | complete on both systems, also from its packages: a ZIP of 129 MB for Windows, a Flatpak of 23 MB for Linux |
-| `wired`, branch `libwired-windows` | 2.1 beta 1 with the port and the pull requests 1 to 11. The submodule points to it. Preview 2 has 1 to 10; 11 makes the files of SQLite private on Windows from the beginning |
-| TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 10 are accepted by its author, 11 to 16 are open; the rest follows in small ones. Its branch `sync/upstream` has the state of its author of 30 December with our changes on top, and is being compared with `wired` on both systems before it replaces that |
+The submodule points to the branch `libwired-windows` of `wired`, which has the port. TepUI comes from the branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). The next previews follow the versions for the Mac, and what people report comes first.
 
-**Preview 2 is released** since 30 December 2026, tag `v2.1-preview2`, with the sources of 2.1 beta 1. The server passes all of its tests on Windows and Linux with SQLite, and so does the model of the server app. The four packages were tried in new accounts, on Windows without administrator rights, and by the user. Preview 1 was 2.0 RC 1, on 29 December, tag `v2.0-preview1`.
-
-After preview 2: an animated picture only plays while it is in view.
-
-## Plan
-
-1. What people report about preview 2 comes first.
-2. The next previews follow the versions for the Mac.
-3. **Later:** resetting the server in its app, signing for Windows, a service of Windows.
-
-### Release
+## Release
 
 One release on GitHub for each preview, for example "Wired Classic 2.1 preview 2" with the tag `v2.1-preview2`, marked as a prerelease. It has four files:
 
@@ -39,7 +26,7 @@ Only with the user's word, in this order:
 
 1. Version in `packages/Info.plist`; the submodule points to a commit on GitHub.
 2. Delete the build folders, build all four packages, and try each on a system without anything of ours.
-3. In one commit: the section "Download" of `README.md` with links, "State" here.
+3. In one commit: the section "Download" of `README.md` with links, "Versions" here.
 4. Tag, release with the four files and their SHA-256, and what is known not to work.
 5. `preview-…` goes into `main`. The README of `wired` shows `screenshots/windows-chat-*.png` and `linux-chat-*.png` from there, so these names stay.
 
@@ -61,21 +48,6 @@ The client finds newer versions through the releases of this repository.
 - **The server** runs as the user who is signed in, built so that a service of Windows can follow without moving data. It goes on when the app is closed. On Windows an icon beside the clock shows it, opens the app and stops the server; on Linux there is none. Starting at login is off at first. On Windows its command needs backslashes, or Windows ignores it without a word. A small helper (`Sources/ServerAgent`) starts and watches the server: on Linux it takes commands through a socket in the data folder, because in the sandbox of a Flatpak the app can't see processes from before it was closed, on Windows through a named pipe.
 - **Files of the server:** characters that Windows doesn't allow are stored as others that stand for them. Shortcuts (`.lnk`) are never followed, since a client could upload one that points anywhere. Further folders are shared through links. Data of a server on another system is not imported.
 - **Dialogs of the server app** are those of the system (`Sources/CDialogs`), because its model waits for the answer.
-
-## Open
-
-- The server app doesn't offer to reset the server, as the Mac app does.
-- Missing in the client: previews of RTF and PDF, dragging files, columns that can be made wider, `/exec` on Windows, opening `wired://` links.
-- Servers in the network are only looked for with IPv4 on the interface that the system prefers. With Hyper-V, WSL, Docker or a VPN the list may stay empty.
-- An upload of a folder from Windows takes `desktop.ini` and `Thumbs.db` along.
-- A page that takes the focus when it opens also does so while someone moves through the sidebar with the arrow keys.
-- Up and down in the chat bring back what was sent only while the text is short, because TepUI doesn't tell in which line the cursor is.
-- The menu of a person closes when somebody comes or goes meanwhile.
-- Windows: once, texts that had just appeared were missing in a picture of the test machine, but not in eight later ones.
-- On Linux a few pixels of a text that has moved can stay behind.
-- `Sources/Windows/ReservedPaths.swift` is a copy with one other line, for paths that begin with a drive.
-- Server on Windows: a folder can't be renamed while a file in it is open, and network folders (`\\server\share`) can't be shared. The firewall asks about "wired" with a plain icon, only administrators can allow it, and the app doesn't notice when it is blocked. Another user of the computer can take the names of the events for the signals, so that stopping has no effect.
-- Server app: in a narrow window, the texts of the access rights wrap in the middle of words. Not tried: quitting with unsaved changes.
 
 ## Rules
 

@@ -47,4 +47,4 @@ WINDOWS_KEY=<file with the SSH key>
 | `packages` | Icons, version and the description of the Flatpak |
 | `scripts` | Building and packaging |
 
-The plan and the open points are in [CLAUDE.md](../CLAUDE.md).
+Decisions and rules are in [CLAUDE.md](../CLAUDE.md), and what doesn't work yet in [What works and what doesn't yet](compatibility.md).
