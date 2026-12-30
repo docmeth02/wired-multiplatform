@@ -163,14 +163,20 @@ private struct TranscriptScrollView: View {
 	/// counts as read: the view still tells of its old place, which often is the end.
 	private func open(at id: Transcript.Entry.ID) async {
 		for _ in 0..<Self.openingAttempts where transcript.entries.contains(where: { $0.id == id }) {
-			let metrics = controller.metrics
+			guard !Task.isCancelled, controller.openingID == id else { return }
 
-			position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: min(Self.openingMargin / metrics.height, 0.5)))
+			let old = controller.metrics
 
-			guard (try? await Task.sleep(for: .milliseconds(150))) != nil, controller.openingID == id else { return }
+			position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: min(Self.openingMargin / old.height, 0.5)))
+			try? await Task.sleep(for: .milliseconds(150))
 
-			if controller.metrics == metrics, controller.visibleIDs.contains(id) { break }
+			let new = controller.metrics
+
+			// The offset may change: that can be the user already.
+			if new.height == old.height, new.contentHeight == old.contentHeight, controller.visibleIDs.contains(id) { break }
 		}
+
+		guard !Task.isCancelled, controller.openingID == id else { return }
 
 		controller.opened()
 		controller.moved(to: controller.metrics)
