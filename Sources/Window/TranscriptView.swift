@@ -103,7 +103,7 @@ private struct TranscriptScrollView: View {
 			.frame(maxWidth: .infinity, alignment: .leading)
 		}
 		.defaultScrollAnchor(.bottom)
-		.scrollPosition($position)
+		.scrollPosition(requestedPosition)
 		.onScrollGeometryChange(for: TranscriptController.Metrics.self) { geometry in
 			TranscriptController.Metrics(offset: geometry.contentOffset.y, height: geometry.containerSize.height, contentHeight: geometry.contentSize.height)
 		} action: { _, new in
@@ -138,6 +138,15 @@ private struct TranscriptScrollView: View {
 		.onChange(of: controller.request) { scroll(to: controller.request.target) }
 		.background(style.backgroundColor)
 		.accessibilityLabel("Chat")
+	}
+
+	/// Without where the user scrolls to, as that would make all of the text again with each line that goes by.
+	private var requestedPosition: Binding<ScrollPosition> {
+		Binding { position } set: { new in
+			if !new.isPositionedByUser {
+				position = new
+			}
+		}
 	}
 
 	private func scroll(to target: TranscriptController.Target) {
