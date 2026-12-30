@@ -6,7 +6,7 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 
 ## State
 
-*29 December 2026*
+*30 December 2026*
 
 | | |
 |---|---|
@@ -18,22 +18,22 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 
 **Preview 1 is released** since 29 December 2026, tag `v2.0-preview1`. Its four packages were tried in new accounts, on Windows without administrator rights, and by the user.
 
-**Preview 2 is in work** on the branch `preview-2`, with the sources of 2.1 beta 1. The server passes all of its tests on Windows and Linux with SQLite, and so does the model of the server app. Client and server app show all of their pages on both systems, also in German and dark. On Linux writing, menus, reactions, pictures, boards, profiles and changing the settings of the server were tried, on Windows all steps of the server app. **Next:** the menus of texts on Windows with a real mouse, the final review, then the packages. The README follows once the `wired` repository has its new one.
+**Preview 2 is ready to be tried by the user**, on the branch `preview-2`, with the sources of 2.1 beta 1. The server passes all of its tests on Windows and Linux with SQLite, and so does the model of the server app. The final review is done. The packages were tried in new accounts, on Windows without administrator rights. The README is written anew in the style of that of `wired`. **Next:** the release, with the user's word.
 
 ## Plan
 
-1. **Preview 1**, client and server together, on the sources of 2.0 RC 1: released. What people report comes first now. When the README of `wired` has been redone for 2.1, this one follows in the same style.
+1. **Preview 1**, client and server together, on the sources of 2.0 RC 1: released. What people report comes first now.
 2. **Preview 2:** Wired 1.2 (rfc4) with the sources of 2.1 beta 1 (tag `v2.1-beta1`): boards, stored history, pictures, formatting, and all of the administration in the client.
 3. **Later:** resetting the server in its app, signing for Windows, a service of Windows.
 
 ### Release
 
-One release on GitHub, "Wired Classic 2.0 preview 1", tag `v2.0-preview1`, marked as a prerelease. It has four files:
+One release on GitHub for each preview, for example "Wired Classic 2.1 preview 2" with the tag `v2.1-preview2`, marked as a prerelease. It has four files:
 
 | | Windows | Linux |
 |---|---|---|
-| Client | `Wired-Classic-2.0-preview1-windows.zip` | `Wired-Classic-2.0-preview1-linux.flatpak` |
-| Server | `Wired-Classic-Server-2.0-preview1-windows.zip` | `Wired-Classic-Server-2.0-preview1-linux.flatpak` |
+| Client | `Wired-Classic-2.1-preview2-windows.zip` | `Wired-Classic-2.1-preview2-linux.flatpak` |
+| Server | `Wired-Classic-Server-2.1-preview2-windows.zip` | `Wired-Classic-Server-2.1-preview2-linux.flatpak` |
 
 Only with the user's word, in this order:
 
@@ -41,7 +41,7 @@ Only with the user's word, in this order:
 2. Delete the build folders, build all four packages, and try each on a system without anything of ours.
 3. In one commit: the section "Download" of `README.md` with links, "State" here.
 4. Tag, release with the four files and their SHA-256, and what is known not to work.
-5. Description of the repository: without "trial, nothing to download yet".
+5. `preview-…` goes into `main`. The README of `wired` shows `screenshots/windows-chat-*.png` and `linux-chat-*.png` from there, so these names stay.
 
 The client finds newer versions through the releases of this repository.
 
@@ -71,6 +71,7 @@ The client finds newer versions through the releases of this repository.
 - A page that takes the focus when it opens also does so while someone moves through the sidebar with the arrow keys.
 - Up and down in the chat bring back what was sent only while the text is short, because TepUI doesn't tell in which line the cursor is.
 - The menu of a person closes when somebody comes or goes meanwhile.
+- Windows: once, texts that had just appeared were missing in a picture of the test machine, but not in eight later ones.
 - On Linux a few pixels of a text that has moved can stay behind.
 - `Sources/Windows/ReservedPaths.swift` is a copy with one other line, for paths that begin with a drive.
 - Server on Windows: a folder can't be renamed while a file in it is open, and network folders (`\\server\share`) can't be shared. The firewall asks about "wired" with a plain icon, only administrators can allow it, and the app doesn't notice when it is blocked. Another user of the computer can take the names of the events for the signals, so that stopping has no effect.

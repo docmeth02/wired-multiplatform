@@ -17,6 +17,12 @@ Wired Classic Server runs a server on the PC that you already have, on Windows a
 
 On the page "System" you can also let the server start when you log in, and keep the computer awake while it runs. Both are off at first.
 
+## Look after it from anywhere
+
+Name, limits, chat, boards and most other settings can also be changed in Wired Classic, on the page "Server Settings", when you are logged in as `admin`. There you also find who is online, the event log, invitation codes and the accounts.
+
+People need an invitation code from you to create an account of their own, unless you open the server to everybody. What the server stores and for how long is in [New in 2.1](https://github.com/docmeth02/wired/blob/v2.1-beta1/docs/wired-2.1.md#what-is-stored).
+
 ## Share folders that are somewhere else
 
 "Add Folder…" on the page "System" shows a folder beside the shared files, without copying it. Whoever may change files on your server can also change those in it. Network folders of Windows (`\\server\share`) can't be shared.

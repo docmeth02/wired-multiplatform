@@ -4,7 +4,7 @@
 
 Client and server app are a Flatpak each, so they run on every distribution that has Flatpak. This is the server with a window. For a machine without a screen, take [the one for the terminal or Docker](https://github.com/docmeth02/wired/blob/main/docs/linux.md).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/linux-news-dark.png"><img src="../screenshots/linux-news-light.png" alt="The news of a server on Linux"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/linux-boards-dark.png"><img src="../screenshots/linux-boards-light.png" alt="A message board on Linux"></picture>
 
 ## Install
 
@@ -22,7 +22,7 @@ The client only sees your folder for downloads. Everything else goes through the
 
 The server app may use your home folder and attached drives, because you want to share what is in there. The server can only share files that you can open yourself.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/linux-files-dark.png"><img src="../screenshots/linux-files-light.png" alt="The files of a server on Linux"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/linux-transfers-dark.png"><img src="../screenshots/linux-transfers-light.png" alt="Running, waiting and finished transfers on Linux"></picture>
 
 ## Where things are
 
