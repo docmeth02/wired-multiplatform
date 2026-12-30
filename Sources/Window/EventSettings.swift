@@ -38,10 +38,15 @@ struct EventSettings: View {
 				}
 				.toggleStyle(.checkbox)
 			} footer: {
-				VStack(alignment: .leading, spacing: 7) {
-					SettingsNote("There is no notification for what you are looking at.")
-					SettingsNote(Self.ownSoundsNote)
+				SettingsNote("There is no notification for what you are looking at.")
+			}
+
+			Section {
+				HStack(spacing: Self.spacing) {
+					Text(Self.ownSoundsNote)
+						.frame(maxWidth: .infinity, alignment: .leading)
 					Button("Show Sounds Folder") { Sounds.showOwnFolder() }
+						.fixedSize()
 				}
 			}
 
