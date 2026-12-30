@@ -10,20 +10,18 @@ Wired Classic and Wired Classic Server for Windows and Linux. Both are the Swift
 
 | | |
 |---|---|
-| Client | does what the Mac app 2.0 does, on both systems, except for the points under "Open". Packages: a ZIP of 140 MB for Windows, a Flatpak of 23 MB for Linux |
+| Client | does what the Mac app 2.1 beta 1 does, on both systems, except for the points under "Open". Packages: a ZIP of 140 MB for Windows, a Flatpak of 23 MB for Linux |
 | Server on Windows | `wired` runs there since pull request 6 of the `wired` repository, with line endings of Windows and letters like ü in its folder since pull request 7 |
 | App for the server | complete on both systems, also from its packages: a ZIP of 129 MB for Windows, a Flatpak of 23 MB for Linux |
-| `wired`, branch `libwired-windows` | 2.1 beta 1 with the port and the pull requests 1 to 10. The submodule on `preview-2` points to it |
+| `wired`, branch `libwired-windows` | 2.1 beta 1 with the port and the pull requests 1 to 10. The submodule points to it |
 | TepUI | branch `wired` of our fork [docmeth02/TepUI](https://github.com/docmeth02/TepUI). Pull requests 2 to 8 are accepted by its author; the rest follows in small ones |
 
-**Preview 1 is released** since 29 December 2026, tag `v2.0-preview1`. Its four packages were tried in new accounts, on Windows without administrator rights, and by the user.
-
-**Preview 2 is ready to be tried by the user**, on the branch `preview-2`, with the sources of 2.1 beta 1. The server passes all of its tests on Windows and Linux with SQLite, and so does the model of the server app. The final review is done. The packages were tried in new accounts, on Windows without administrator rights. The README is written anew in the style of that of `wired`. **Next:** the release, with the user's word.
+**Preview 2 is released** since 30 December 2026, tag `v2.1-preview2`, with the sources of 2.1 beta 1. The server passes all of its tests on Windows and Linux with SQLite, and so does the model of the server app. The four packages were tried in new accounts, on Windows without administrator rights, and by the user. Preview 1 was 2.0 RC 1, on 29 December, tag `v2.0-preview1`.
 
 ## Plan
 
-1. **Preview 1**, client and server together, on the sources of 2.0 RC 1: released. What people report comes first now.
-2. **Preview 2:** Wired 1.2 (rfc4) with the sources of 2.1 beta 1 (tag `v2.1-beta1`): boards, stored history, pictures, formatting, and all of the administration in the client.
+1. What people report about preview 2 comes first.
+2. The next previews follow the versions for the Mac.
 3. **Later:** resetting the server in its app, signing for Windows, a service of Windows.
 
 ### Release
