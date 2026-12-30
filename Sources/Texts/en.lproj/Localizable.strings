@@ -1,2 +1,19 @@
 /* What the catalogue of the Mac app says differently or doesn't have. */
 "Show in Finder" = "Show in Folder";
+"sound.message" = "Message";
+"sound.new-message" = "New Message";
+"sound.mail" = "New Mail";
+"sound.bell" = "Bell";
+"sound.complete" = "Complete";
+"sound.question" = "Question";
+"sound.warning" = "Warning";
+"sound.error" = "Error";
+"sound.device-added" = "Device Added";
+"sound.device-removed" = "Device Removed";
+"sound.plug" = "Plugged In";
+"sound.unplug" = "Unplugged";
+"sound.battery" = "Low Battery";
+"sound.trash" = "Trash";
+"sound.volume" = "Volume";
+"sound.login" = "Login";
+"sound.logout" = "Logout";

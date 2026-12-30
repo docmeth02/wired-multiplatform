@@ -119,4 +119,4 @@ To Axel Andersson and Zanka Software for Wired, to the makers of [TepUI](https:/
 
 ## License
 
-BSD, see [LICENSE](LICENSE). The ready-made programs contain OpenSSL, which is under the Apache License 2.0. The names of emoji in the client are those of [gemoji](https://github.com/github/gemoji), which is under the MIT License.
+BSD, see [LICENSE](LICENSE). The ready-made programs contain OpenSSL, which is under the Apache License 2.0. The client for Linux contains sounds of [Yaru](https://github.com/ubuntu/yaru) by Mads Rosendahl, which are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The names of emoji in the client are those of [gemoji](https://github.com/github/gemoji), which is under the MIT License.

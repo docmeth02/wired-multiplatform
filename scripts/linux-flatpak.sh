@@ -34,6 +34,8 @@ version=$(sed -n '/CFBundleShortVersionString/{n;s/.*<string>\(.*\)<.*/\1/p;}' p
 cp packages/$id.* "$folder/app/"
 # The symbols that the theme of the system doesn't have.
 cp -R packages/icons "$folder/app/"
+# The sandbox hides those of the system.
+[ "${WIRED_PROGRAM:-}" = server ] || cp -R packages/sounds "$folder/app/"
 sed -i "s/@VERSION@/$version/; s/@DATE@/$(date -u +%F)/" "$folder/app/$id.metainfo.xml"
 flatpak-builder --force-clean --user --disable-rofiles-fuse --state-dir="$folder/state" --repo="$folder/repo" "$folder/build" "$folder/app/$id.yml"
 # The other libraries have to be in the runtime with the same names.

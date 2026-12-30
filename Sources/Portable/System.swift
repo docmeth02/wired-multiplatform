@@ -41,15 +41,8 @@ func getxattr(_ path: String, _ name: String, _ value: UnsafeMutableRawPointer?,
 
 #if WIRED_WINDOW
 // For files that only import AppKit.
-typealias NSSound = SwiftUI.NSSound
 typealias NSImage = SwiftUI.NSImage
 typealias NSColor = SwiftUI.NSColor
-
-extension NSSound {
-	static func beep() {
-		NSSound(named: "Funk")?.play()
-	}
-}
 #else
 struct NSSound {
 	init?(named name: String) { nil }

@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// The counterpart of Views/EventSettings.swift, which looks for the sounds in the folders of macOS. What is said there
-/// about the Dock is about the taskbar here.
+/// The counterpart of Views/EventSettings.swift, with the sounds of this system. What is said there about the Dock is about the
+/// taskbar here.
 struct EventSettings: View {
-	/// TepUI plays a sound of the system for these names of macOS, so the settings are the same everywhere.
-	private static let sounds = ["Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse", "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"]
-
 	/// The names get all the room that the columns beside them leave, on both systems.
 	private static let choiceWidth: CGFloat = 72
-	private static let soundWidth: CGFloat = 130
+	private static let soundWidth: CGFloat = 150
 	private static let spacing: CGFloat = 8
 
 	@Bindable var settings: Settings
+
+	@Environment(\.scenePhase) private var scenePhase
+	@State private var sounds = Sounds.all(with: Sounds.own)
 
 	var body: some View {
 		Form {
@@ -38,14 +38,26 @@ struct EventSettings: View {
 				}
 				.toggleStyle(.checkbox)
 			} footer: {
-				SettingsNote("There is no notification for what you are looking at.")
+				VStack(alignment: .leading, spacing: 7) {
+					SettingsNote("There is no notification for what you are looking at.")
+					SettingsNote(Self.ownSoundsNote)
+					Button("Show Sounds Folder") { Sounds.showOwnFolder() }
+				}
 			}
 
 			Section {
 				SettingsToggle("Show new messages and broadcasts at once", isOn: $settings.opensMessages)
 			}
 		}
+		// The user comes back from the folder.
+		.onChange(of: scenePhase) { sounds = Sounds.all(with: Sounds.own) }
 	}
+
+	#if os(Windows)
+	private static let ownSoundsNote: LocalizedStringKey = "Put WAV files into the sounds folder to use them here."
+	#else
+	private static let ownSoundsNote: LocalizedStringKey = "Put sound files into the sounds folder to use them here."
+	#endif
 
 	private func heading(_ title: LocalizedStringKey, width: CGFloat = Self.choiceWidth) -> some View {
 		Text(title)
@@ -70,7 +82,12 @@ struct EventSettings: View {
 			Picker("\(event.title): sound", selection: sound(of: event)) {
 				Text("No Sound").tag(String?.none)
 
-				ForEach(names(with: settings[event].sound), id: \.self) { name in
+				ForEach(sounds) { sound in
+					Text(sound.title).tag(Optional(sound.id))
+				}
+
+				// One that is not there any more, so that the settings don't say "No Sound".
+				if let name = settings[event].sound, Sounds.sound(named: name, in: sounds) == nil {
 					Text(name).tag(Optional(name))
 				}
 			}
@@ -86,13 +103,9 @@ struct EventSettings: View {
 
 	/// Lets the user hear the sound that was chosen.
 	private func sound(of event: EventKind) -> Binding<String?> {
-		Binding(get: { settings[event].sound }, set: { name in
+		Binding(get: { settings[event].sound.map { Sounds.sound(named: $0, in: sounds)?.id ?? $0 } }, set: { name in
 			settings[event].sound = name
 			name.flatMap { NSSound(named: $0) }?.play()
 		})
-	}
-
-	private func names(with name: String?) -> [String] {
-		Self.sounds + [name].compactMap { $0 }.filter { !Self.sounds.contains($0) }
 	}
 }
