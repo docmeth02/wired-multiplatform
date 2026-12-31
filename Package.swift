@@ -172,13 +172,12 @@ if isServer {
 		.systemLibrary(name: "CServer", path: "Sources/CServer"),
 		.systemLibrary(name: "SQLite3", path: "Sources/CSQLite"),
 		.target(name: "CRights", path: "Sources/CRights"),
-		services[1], services[2],
 		.target(name: "WiredServerKit", dependencies: ["AppKit", "CryptoKit", "ImageIO", "WiredServerModel", "WiredFoundation", "CRights", "CServer", "SQLite3", "CPictures",
 			.product(name: "CryptoExtras", package: "swift-crypto")] + small, path: ".",
 			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Files", "Link", "Model"])
 				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts", "Sources/Server/Texts"],
 			sources: models + portable + ["Sources/Server/Core.swift", "Sources/Server/Model", folder], swiftSettings: observation, linkerSettings: linked),
-	]
+	] + services
 
 	if exists("tests/WiredServerTests") {
 		targets.append(.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel", "CServer", "CryptoKit",
