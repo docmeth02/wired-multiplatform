@@ -52,7 +52,8 @@ final class WindowModel {
 
 		updates = Updates(defaults: defaults)
 		app = AppModel(settings: Settings(defaults: defaults), certificates: CertificateStore(applicationID: id),
-			passwords: Keychain(service: id), pictureCache: PictureCache(folder: PictureCache.usualFolder), eventPresenter: presenter, connectsAtStart: true)
+			passwords: Keychain(service: id), pictureCache: PictureCache(folder: PictureCache.usualFolder),
+			memberIconCache: MemberIconCache(folder: MemberIconCache.usualFolder), eventPresenter: presenter, connectsAtStart: true)
 		presenter.open = { [app] page in app.open(page) }
 	}
 

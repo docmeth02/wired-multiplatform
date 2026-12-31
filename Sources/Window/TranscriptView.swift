@@ -10,6 +10,10 @@ struct TranscriptView: View {
 	var actions: (Transcript.Entry.ID) -> [TranscriptAction] = { _ in [] }
 	var reactions: TranscriptReactions?
 	var pictures: TranscriptPictures?
+	/// The picture of a user as it is now.
+	var icon: (Person) -> Icon? = { $0.icon }
+	/// Changes with what `icon` returns.
+	var iconRevision = 0
 	let controller: TranscriptController
 
 	var body: some View {
@@ -20,7 +24,7 @@ struct TranscriptView: View {
 			}
 
 			TranscriptScrollView(transcript: transcript, firstUnreadID: firstUnreadID, style: TranscriptStyle(look), actions: actions, reactions: reactions,
-				pictures: pictures, controller: controller)
+				pictures: pictures, icon: icon, iconRevision: iconRevision, controller: controller)
 				// Another chat has a position of its own.
 				.id(ObjectIdentifier(controller))
 		}
@@ -76,6 +80,8 @@ private struct TranscriptScrollView: View {
 	let actions: (Transcript.Entry.ID) -> [TranscriptAction]
 	let reactions: TranscriptReactions?
 	let pictures: TranscriptPictures?
+	let icon: (Person) -> Icon?
+	let iconRevision: Int
 	let controller: TranscriptController
 
 	/// How much is visible above the entry where the user begins.
@@ -94,7 +100,8 @@ private struct TranscriptScrollView: View {
 				ForEach(Array(zip(entries.indices, entries)), id: \.1.id) { index, entry in
 					TranscriptRow(entry: entry, previous: index > entries.startIndex ? entries[index - 1] : nil,
 						isFirstUnread: entry.id == firstUnreadID && index > entries.startIndex, isRevealed: entry.id == controller.revealedID,
-						style: style.marking(entry, for: controller.search), actions: actions, reactions: reactions, pictures: pictures, controller: controller)
+						style: style.marking(entry, for: controller.search), actions: actions, reactions: reactions, pictures: pictures,
+						icon: entry.person.flatMap(icon), controller: controller)
 				}
 			}
 			.scrollTargetLayout()
@@ -201,6 +208,7 @@ private struct TranscriptRow: View {
 	let actions: (Transcript.Entry.ID) -> [TranscriptAction]
 	let reactions: TranscriptReactions?
 	let pictures: TranscriptPictures?
+	let icon: Icon?
 	let controller: TranscriptController
 
 	@Environment(\.openURL) private var openURL
@@ -262,7 +270,7 @@ private struct TranscriptRow: View {
 					Color.clear
 						.frame(width: TranscriptStyle.avatarSize, height: 1)
 				} else {
-					AvatarView(nick: nick, icon: entry.person?.icon, size: TranscriptStyle.avatarSize)
+					AvatarView(nick: nick, icon: icon, size: TranscriptStyle.avatarSize)
 						.padding(.top, 3)
 				}
 

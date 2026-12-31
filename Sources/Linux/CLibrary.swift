@@ -60,6 +60,11 @@ func open(_ path: String, _ flags: Int32, _ mode: mode_t) -> Int32 {
 /// O_PATH, which the module for Swift doesn't show. It also opens folders that nobody may list.
 private let pathOnly: Int32 = 0o10000000
 
+extension stat {
+	/// Its name on the Mac.
+	var st_mtimespec: timespec { st_mtim }
+}
+
 extension URL {
 	static var settingsFolder: URL {
 		ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"].map { URL(filePath: $0) }

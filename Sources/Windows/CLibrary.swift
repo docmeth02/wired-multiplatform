@@ -18,6 +18,8 @@ let S_IFMT: Int32 = 0o170000, S_IFREG: Int32 = 0o100000, S_IFDIR: Int32 = 0o0400
 struct stat {
 	var st_mode: Int32 = 0
 	var st_size: Int64 = 0
+	/// Only of an open file.
+	var st_mtimespec = timespec()
 	private var result: Int32 = 0
 
 	init() {}
@@ -77,6 +79,15 @@ func fstat(_ descriptor: Int32, _ status: inout stat) -> Int32 {
 	guard _fstat64(descriptor, &information) == 0 else { return -1 }
 
 	status = stat(information)
+
+	// The C library only knows whole seconds.
+	var written = FILETIME()
+
+	if let handle = HANDLE(bitPattern: _get_osfhandle(descriptor)), GetFileTime(handle, nil, nil, &written) {
+		let time = Int64(written.dwHighDateTime) << 32 | Int64(written.dwLowDateTime)
+
+		status.st_mtimespec = timespec(tv_sec: time / 10_000_000 - 11_644_473_600, tv_nsec: Int32(time % 10_000_000) * 100)
+	}
 
 	return 0
 }
