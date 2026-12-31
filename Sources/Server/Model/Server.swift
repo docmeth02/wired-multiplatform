@@ -31,6 +31,17 @@ final class WCServer: Sendable {
 		return (String(decoding: data, as: UTF8.self).replacing("\r\n", with: "\n"), process.terminationStatus)
 	}
 
+	/// What the program prints, errors as well.
+	func output(withArguments arguments: [String], status: UnsafeMutablePointer<Int32>?) -> String! {
+		guard let output = output(arguments) else { return nil }
+
+		status?.pointee = output.status
+
+		return output.text
+	}
+
+	func problems(inLog log: String) -> String! { Self.problems(in: log) }
+
 	func version() -> String? {
 		output(["-v"])?.text.trimmingCharacters(in: .whitespacesAndNewlines)
 	}
@@ -80,16 +91,20 @@ final class WCServer: Sendable {
 		}
 	}
 
+	/// Of a server that somebody else has started.
+	func checkUse(ofPort port: Int32) throws {
+		if ServerProcess.isPortInUse(port) || ServerProcess.isPortInUse(port + 1) {
+			throw serverError(String(format: String(localized: "Port %d or %d is already in use"), port, port + 1),
+				String(localized: "Another program, perhaps another Wired Classic server, uses it. Quit that program or choose another port in the settings."))
+		}
+	}
+
 	private func checkConfig() throws {
 		let config = try WCConfig(contentsOfFile: WCExpandWiredPath("etc/wired.conf"))
 		let port = config.int(forKey: "port")
 
 		try checkPort(port)
-
-		if ServerProcess.isPortInUse(port) || ServerProcess.isPortInUse(port + 1) {
-			throw serverError(String(format: String(localized: "Port %d or %d is already in use"), port, port + 1),
-				String(localized: "Another program, perhaps another Wired Classic server, uses it. Quit that program or choose another port in the settings."))
-		}
+		try checkUse(ofPort: port)
 
 		let result = output(["-t", "-D", "-d", WCDataPath(), "-f", config.path()])
 

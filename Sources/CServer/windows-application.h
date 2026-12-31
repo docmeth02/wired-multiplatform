@@ -9,6 +9,7 @@
 #include <fcntl.h>
 #include <io.h>
 #include <string.h>
+#include <time.h>
 
 /* that of libwired */
 #define WIRED_PATH_SIZE		4096
@@ -24,6 +25,71 @@ int			wi_windows_rename(const char *, const char *);
 int			wi_windows_symlink(const char *, const char *);
 ptrdiff_t	wi_windows_readlink(const char *, char *, size_t);
 char *		wi_windows_realpath(const char *, char *);
+int			wi_windows_link(const char *, const char *);
+int			wi_windows_access(const char *, int);
+int			wi_windows_rmdir(const char *);
+int			wi_windows_rename_exclusive(const char *, const char *);
+
+struct wi_windows_stat {
+	unsigned int		st_dev;
+	unsigned long long	st_ino;
+	unsigned int		st_mode, st_nlink, st_uid, st_gid, st_rdev;
+	long long			st_size, st_blocks;
+	unsigned int		st_blksize;
+	time_t				st_atime, st_mtime, st_ctime, st_birthtime;
+	struct timespec		st_mtim;
+};
+
+struct wi_windows_dirent {
+	unsigned char		d_type;
+	char				d_name[1024];
+};
+
+struct wi_windows_dir;
+
+int			wi_windows_stat(const char *, struct wi_windows_stat *);
+int			wi_windows_lstat(const char *, struct wi_windows_stat *);
+int			wi_windows_fstat(int, struct wi_windows_stat *);
+struct wi_windows_dir *		wi_windows_opendir(const char *);
+struct wi_windows_dirent *	wi_windows_readdir(struct wi_windows_dir *);
+int			wi_windows_closedir(struct wi_windows_dir *);
+
+/* O_NOFOLLOW there */
+#define WIRED_NO_LINKS		0x10000000
+
+static inline int wired_status(const char *path, bool follows_links, struct wi_windows_stat *status) {
+	return follows_links ? wi_windows_stat(path, status) : wi_windows_lstat(path, status);
+}
+
+/* NULL at the end, or if it fails. */
+static inline const char *wired_next_name(struct wi_windows_dir *directory) {
+	struct wi_windows_dirent	*entry = wi_windows_readdir(directory);
+
+	return entry ? entry->d_name : NULL;
+}
+
+static inline int wired_open_without_links(const char *path) {
+	return wi_windows_open(path, _O_RDONLY | _O_BINARY | _O_NOINHERIT | WIRED_NO_LINKS);
+}
+
+/* Fails if something is there. With 0600, only the user can read it. */
+static inline int wired_create(const char *path, int mode) {
+	return wi_windows_open(path, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY | _O_NOINHERIT | WIRED_NO_LINKS, mode);
+}
+
+static inline bool wired_copy_handle_times(HANDLE source, HANDLE target) {
+	FILETIME	created, accessed, written;
+
+	return GetFileTime(source, &created, &accessed, &written) && SetFileTime(target, &created, &accessed, &written);
+}
+
+static inline bool wired_copy_times(int source, int target) {
+	return wired_copy_handle_times((HANDLE) _get_osfhandle(source), (HANDLE) _get_osfhandle(target));
+}
+
+static inline DWORD wired_drives(void) {
+	return GetLogicalDrives();
+}
 
 static inline wchar_t *wired_wide(const char *text) {
 	int		length = MultiByteToWideChar(CP_UTF8, 0, text, -1, NULL, 0);
@@ -47,6 +113,85 @@ static inline char *wired_narrow(const wchar_t *wide) {
 
 static inline int wired_open_for_reading(const char *path) {
 	return wi_windows_open(path, _O_RDONLY | _O_BINARY | _O_NOINHERIT);
+}
+
+static inline HANDLE wired_open_handle(const char *path, DWORD access) {
+	wchar_t	*wide = wired_wide(path);
+	HANDLE	file = wide ? CreateFileW(wide, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+		FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL) : INVALID_HANDLE_VALUE;
+
+	free(wide);
+
+	return file;
+}
+
+static inline bool wired_copy_folder_times(const char *source_path, const char *target_path) {
+	HANDLE	source = wired_open_handle(source_path, FILE_READ_ATTRIBUTES);
+	HANDLE	target = wired_open_handle(target_path, FILE_WRITE_ATTRIBUTES);
+	bool	is_copied = source != INVALID_HANDLE_VALUE && target != INVALID_HANDLE_VALUE && wired_copy_handle_times(source, target);
+
+	if(source != INVALID_HANDLE_VALUE)
+		CloseHandle(source);
+
+	if(target != INVALID_HANDLE_VALUE)
+		CloseHandle(target);
+
+	return is_copied;
+}
+
+/* Writes what the system still has of a file to the disk. */
+static inline bool wired_flush(const char *path) {
+	char	*name = (char *) malloc(strlen(path) + 2);
+	int		fd = -1;
+	bool	is_flushed;
+
+	if(name) {
+		sprintf(name, "/%s", path);
+		fd = wi_windows_open(name, _O_RDWR | _O_BINARY | _O_NOINHERIT);
+	}
+
+	free(name);
+	is_flushed = fd >= 0 && _commit(fd) == 0;
+
+	if(fd >= 0)
+		_close(fd);
+
+	return is_flushed;
+}
+
+static inline bool wired_free_space(const char *folder, unsigned long long *size) {
+	wchar_t			*wide = wired_wide(folder);
+	ULARGE_INTEGER	available;
+	bool			is_known = wide && GetDiskFreeSpaceExW(wide, &available, NULL, NULL);
+
+	free(wide);
+
+	if(is_known)
+		*size = available.QuadPart;
+
+	return is_known;
+}
+
+/* A text that is another one after each login, to be freed, or NULL. */
+static inline char *wired_login_session(void) {
+	TOKEN_STATISTICS	statistics;
+	HANDLE				token;
+	DWORD				size = sizeof(DWORD), boot = 0;
+	char				*text = NULL;
+
+	/* the numbers of logins begin anew with the computer */
+	RegGetValueW(HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters", L"BootId",
+		RRF_RT_REG_DWORD, NULL, &boot, &size);
+
+	if(!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+		return NULL;
+
+	if(GetTokenInformation(token, TokenStatistics, &statistics, sizeof(statistics), &size) && (text = (char *) malloc(64)))
+		snprintf(text, 64, "%lu:%lx:%lx", boot, statistics.AuthenticationId.HighPart, statistics.AuthenticationId.LowPart);
+
+	CloseHandle(token);
+
+	return text;
 }
 
 /* Only files can be locked, so there is one for that in the folder. Returns -1 with EWOULDBLOCK if somebody else has it. */

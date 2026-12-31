@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-The version number is that of the Mac apps it is made from, plus "preview". The preview has what Wired Classic 2.1 beta 1 for the Mac has, except for this:
+The version number is that of the Mac apps it is made from, plus "preview". The preview has what Wired Classic 2.1 beta 2 for the Mac has, except for this:
 
 | Missing in the client | |
 |---|---|
@@ -15,7 +15,7 @@ The version number is that of the Mac apps it is made from, plus "preview". The 
 | Pasting formatted text into a message | It is pasted as plain text; format it with the menu or the shortcuts |
 | Pasting several pictures at once | Paste them one after the other, or choose them with the button |
 
-The server app can't reset the server yet, as the one for the Mac does.
+A backup of the server is a folder here, which you choose in the server app. It can't be opened with a double-click.
 
 Servers in your network are only found with IPv4. With Hyper-V, WSL, Docker or a VPN the list may stay empty; the address works anyway.
 

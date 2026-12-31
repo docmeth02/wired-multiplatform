@@ -78,4 +78,11 @@ extension NSString {
 	}
 }
 
+extension Progress {
+	/// Foundation has the one without arguments only for Apple's systems, and an extension can only have it like this.
+	convenience init(parent: Void = ()) {
+		self.init(parent: nil, userInfo: nil)
+	}
+}
+
 func autoreleasepool<Result>(_ body: () throws -> Result) rethrows -> Result { try body() }

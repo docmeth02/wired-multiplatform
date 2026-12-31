@@ -47,7 +47,8 @@ The client finds newer versions through the releases of this repository.
 - **Signing:** the ZIP is unsigned at first, then an application to SignPath.
 - **Versions:** the number of the Mac version plus "preview". A notice about new versions with a link; later the automatic update that the Mac client gets after 2.1.
 - **The server** runs as the user who is signed in, built so that a service of Windows can follow without moving data. It goes on when the app is closed. On Windows an icon beside the clock shows it, opens the app and stops the server; on Linux there is none. Starting at login is off at first. On Windows its command needs backslashes, or Windows ignores it without a word. A small helper (`Sources/ServerAgent`) starts and watches the server: on Linux it takes commands through a socket in the data folder, because in the sandbox of a Flatpak the app can't see processes from before it was closed, on Windows through a named pipe.
-- **Files of the server:** characters that Windows doesn't allow are stored as others that stand for them. Shortcuts (`.lnk`) are never followed, since a client could upload one that points anywhere. Further folders are shared through links. Data of a server on another system is not imported.
+- **Files of the server:** characters that Windows doesn't allow are stored as others that stand for them. Shortcuts (`.lnk`) are never followed, since a client could upload one that points anywhere. Further folders are shared through links. Data of a server on another system is not imported by itself, only from a backup.
+- **Backup, restore and reset** are the model of the Mac app. `Files` and `FileCopier` have their counterparts in `Sources/Server/Model`, with the calls for each system in `FileCalls`. A backup is a plain folder here. The choice of the shared files is on the page, as the dialogs of the systems have no place for it.
 - **Dialogs of the server app** are those of the system (`Sources/CDialogs`), because its model waits for the answer.
 
 ## Rules
@@ -69,7 +70,7 @@ The client finds newer versions through the releases of this repository.
 | `Sources/Linux`, `Sources/Windows` | What of the C library and the folders is different there |
 | `Sources/Modules` | Small modules with the names of Apple's, so that shared sources need no `#if` |
 | `Sources/CRights` | Which rights an account has, with the source of the server |
-| `Sources/CPasswords`, `CPictures`, `CFileManager`, `CDialogs`, `CServer`, `CWired` | Services of both systems in C: password stores, reading pictures, showing a file, dialogs, files and processes of the server, `libwired` |
+| `Sources/CPasswords`, `CPictures`, `CFileManager`, `CDialogs`, `CServer`, `CSQLite`, `CWired` | Services of both systems in C: password stores, reading pictures, showing a file, dialogs, files and processes of the server, SQLite, `libwired` |
 | `Sources/Texts`, `Sources/Server/Texts` | Texts that the catalogues of the Mac apps lack, in five languages |
 | `packages` | Icons, version, and what the Flatpak is made of |
 | `scripts` | Building on Linux and on a Windows machine, and the packages |

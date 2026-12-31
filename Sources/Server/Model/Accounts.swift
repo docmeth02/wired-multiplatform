@@ -78,9 +78,23 @@ final class WCAccount {
 
 	/// A user that becomes a group, or the reverse, is another account, for which the server chooses the identity.
 	func record() -> String! {
-		record(of: kind == identityKind ? fields : fields.enumerated().filter {
-			$0.offset < Self.namedFieldsStart || !$0.element.hasPrefix(Self.identityKey)
-		}.map(\.element))
+		record(of: kind == identityKind ? fields : fieldsWithoutIdentity)
+	}
+
+	private var fieldsWithoutIdentity: [String] {
+		fields.enumerated().filter { $0.offset < Self.namedFieldsStart || !$0.element.hasPrefix(Self.identityKey) }.map(\.element)
+	}
+
+	/// For one that takes the place of another. What the server knows about the identity belongs to it then.
+	func record(withIdentityOf account: WCAccount) -> String! {
+		var fields = fieldsWithoutIdentity
+
+		if let index = Self.index(of: Self.identityKey, in: account.fields) {
+			fields += Array(repeating: "", count: max(Self.namedFieldsStart - fields.count, 0))
+			fields.insert(account.fields[index], at: Self.namedFieldsStart)
+		}
+
+		return record(of: fields)
 	}
 
 	func record(byApplyingChangesTo record: String) -> String {
@@ -90,7 +104,7 @@ final class WCAccount {
 			new[index] = fields[index]
 		}
 
-		for right in Self.rights {
+		for right in Self.rightNames {
 			let setting = setting(ofRight: right)
 
 			if setting != Self.setting(of: right, in: savedFields ?? []) {
@@ -132,7 +146,9 @@ final class WCAccount {
 
 	/// All that the server knows, by their names in the file.
 	private nonisolated(unsafe) static let rules = withUnsafeBytes(of: wd_right_rules) { Array($0.bindMemory(to: wd_right_rule_t.self)) }
-	static let rights = rules.map { String(cString: $0.name) }
+	private static let rightNames = rules.map { String(cString: $0.name) }
+
+	static func rights() -> [Any]? { rightNames }
 
 	/// Those that are set, as "name=1" and "name=0" with spaces between.
 	private static func rights(in fields: [String]) -> String {
@@ -172,7 +188,7 @@ final class WCAccount {
 		var privileges = wd_right_privileges_t(clear_news: clearNews(), create_accounts: createAccounts(), edit_accounts: editAccounts(),
 			elevate_privileges: elevatePrivileges(), kick_users: kickUsers(), ban_users: banUsers())
 
-		return Self.rights.firstIndex(of: right).map { index in withUnsafePointer(to: Self.rules[index]) { wd_right_is_derived($0, &privileges, isMember) } } ?? false
+		return Self.rightNames.firstIndex(of: right).map { index in withUnsafePointer(to: Self.rules[index]) { wd_right_is_derived($0, &privileges, isMember) } } ?? false
 	}
 
 	// MARK: - Fields
@@ -214,8 +230,8 @@ final class WCAccount {
 
 	func password() -> String! { fields[1] }
 
-	func setPassword(_ password: String) {
-		setString(password.isEmpty ? "" : PasswordHash.string(of: password), at: 1)
+	func setPassword(_ password: String?) {
+		setString(password.map { $0.isEmpty ? "" : PasswordHash.string(of: $0) } ?? "", at: 1)
 	}
 
 	func hasPassword() -> Bool {

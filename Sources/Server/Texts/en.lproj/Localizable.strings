@@ -1,2 +1,5 @@
-/* The keys are English. */
+/* The keys are English. Those here are about a Mac. */
 "File" = "File";
+"Show in Finder" = "Show in Folder";
+"The application or the Mac stopped before it was finished. The files were put back, and everything is as it was before." = "The application or the computer stopped before it was finished. The files were put back, and everything is as it was before.";
+"The server becomes the one of the backup, also on another Mac. You see what is in the backup before anything changes." = "The server becomes the one of the backup, also on another computer. You see what is in the backup before anything changes.";

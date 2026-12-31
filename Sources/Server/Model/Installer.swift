@@ -51,6 +51,29 @@ enum WCInstaller {
 	/// The files of a new server.
 	private static let defaults = StoredFile.programFolder.appending(path: "Defaults")
 
+	/// A file of a new server.
+	static func path(ofDefault name: String) -> String! { defaults.appending(path: name).path }
+
+	/// The server runs as the user who opened the application.
+	static func setUserOf(_ config: WCConfig) {
+		for (key, value) in StoredFile.owner where config.string(forKey: key) != value {
+			config.setString(value, forKey: key)
+		}
+	}
+
+	/// The folder without which nobody knows whether this file exists, or `nil`. A drive may not be connected, and can leave an empty
+	/// folder where it is mounted.
+	static func missingFolder(ofPath path: String, outside folder: String) -> String? {
+		let path = Files.resolvedTarget(ofLink: path), parent = Files.resolved((path as NSString).deletingLastPathComponent)
+
+		if !Files.exists(parent) { return parent }
+
+		guard let names = try? Files.names(in: parent), !Files.exists(path), !Files.isInside(parent, folder),
+			names.allSatisfy({ $0.hasPrefix(".") }) else { return nil }
+
+		return parent
+	}
+
 	static func defaultGroups() throws -> WCAccounts {
 		try WCAccounts(contentsOfFile: defaults.appending(path: "groups").path, type: .group)
 	}
@@ -66,11 +89,7 @@ enum WCInstaller {
 
 		let config = try WCConfig(contentsOfFile: folder + "/etc/wired.conf")
 
-		// The server runs as the user who opened the application.
-		for (key, value) in StoredFile.owner {
-			config.setString(value, forKey: key)
-		}
-
+		setUserOf(config)
 		try config.save()
 	}
 

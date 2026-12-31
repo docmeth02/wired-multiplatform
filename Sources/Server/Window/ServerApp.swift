@@ -34,7 +34,7 @@ private struct ServerView: View {
 		}
 		.frame(minWidth: 720, minHeight: 480)
 		.sheet(isPresented: .constant(model.progress != nil)) {
-			ProgressSheet(message: model.progress ?? "")
+			ProgressSheet(message: model.progress ?? "", operation: model.operation)
 				.presentationSizing(.fitted)
 		}
 	}

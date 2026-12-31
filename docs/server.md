@@ -41,9 +41,22 @@ At home your router keeps the server hidden. Forward two ports to your PC: **200
 
 The server is always encrypted. When somebody connects for the first time, their client keeps the fingerprint of your certificate and warns them if it ever changes.
 
+## Back it up
+
+"Back Up Server…" on the page "System" writes the whole server into a folder whose name ends with `.wiredbackup`: settings, accounts, chat, boards, news, pictures, bans and the certificate, and the shared files as well if you want. The server keeps running meanwhile.
+
+**Keep the backup in a safe place.** It has the password hashes of all accounts and the private key of the server, and it isn't encrypted.
+
+"Restore from Backup…" makes the server the one of the backup. You see what is in it before anything changes. The server is only off for a moment, and nothing is deleted: what the server had before goes to the folder `Replaced Files` in the data folder. If the app or the computer stops in the middle of it, open the app again, and it puts everything back.
+
+This is also how you move a server to another computer. It can be a Mac as well, in both directions.
+
+## Start again
+
+Three buttons under "Reset" on the same page go back to a new server, wholly or in part: only the settings, only the accounts and permissions, or everything. The shared files are never touched, and here too, what is replaced goes to `Replaced Files`.
+
 ## Good to know
 
 - The server runs with your rights, not as an administrator.
 - On Windows, a folder can't be renamed by a client while somebody downloads a file from it.
 - Names that Windows doesn't allow, such as `a:b`, work anyway: the server stores them with similar characters.
-- To move a server from a Mac or another PC, there is no import yet.

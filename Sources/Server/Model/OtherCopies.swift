@@ -15,4 +15,18 @@ final class WCLaunchAgent {
 
 	func oldApplicationName() -> String? { nil }
 	func checkLocation(ofApplication path: String) throws {}
+
+	/// Whether a server that is stopped now would start again.
+	func canStart() throws {}
+
+	func startsAtLogin() -> Bool { WCServer.shared().startsAtLogin() }
+
+	/// Also ends one that doesn't listen yet, or not any more.
+	func remove() throws {
+		if ServerProcess.find() != nil { try WCServer.shared().stop() }
+	}
+
+	func programError() -> any Error {
+		serverError(String(localized: "The server could not be started"), WCServer.shared().executablePath())
+	}
 }

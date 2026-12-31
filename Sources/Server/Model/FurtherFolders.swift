@@ -3,7 +3,7 @@ import Observation
 
 /// Folders elsewhere that clients see beside the shared files, through a link in the folder of those.
 @MainActor @Observable
-final class SharedFolders {
+final class FurtherFolders {
 	struct Link: Identifiable, Equatable {
 		let name: String
 		let target: String

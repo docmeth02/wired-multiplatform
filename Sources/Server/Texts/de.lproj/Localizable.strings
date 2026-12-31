@@ -18,3 +18,7 @@
 "It is in the files folder already, or the files folder is in it." = "Der Ordner liegt bereits im Dateienordner, oder der Dateienordner liegt in ihm.";
 "The server cannot be started at login" = "Der Server kann beim Anmelden nicht gestartet werden";
 "There is no such folder." = "Diesen Ordner gibt es nicht.";
+"Show in Finder" = "Im Ordner zeigen";
+"The application or the Mac stopped before it was finished. The files were put back, and everything is as it was before." = "Das Programm oder der Computer wurde beendet, bevor es fertig war. Die Dateien wurden zurückgelegt, und alles ist wie vorher.";
+"The server becomes the one of the backup, also on another Mac. You see what is in the backup before anything changes." = "Der Server wird zu dem des Backups, auch auf einem anderen Computer. Sie sehen, was im Backup ist, bevor sich etwas ändert.";
+"A backup is a folder whose name ends with “.wiredbackup”." = "Ein Backup ist ein Ordner, dessen Name mit „.wiredbackup“ endet.";

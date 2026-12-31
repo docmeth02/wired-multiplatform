@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../local/windows"
 cd "${WIRED_SOURCES:-$here/../wired}"
 revision=$(git rev-list --count HEAD)
-COPYFILE_DISABLE=1 tar cf - --exclude __pycache__ CMakeLists.txt cmake libwired wired trackerd tests WiredMac/Tests/styles.py | ssh -i "$WINDOWS_KEY" -o IdentitiesOnly=yes -o BatchMode=yes "$WINDOWS_HOST" \
+COPYFILE_DISABLE=1 tar cf - --exclude __pycache__ CMakeLists.txt cmake libwired wired trackerd tests WiredMac/Tests/styles.py WiredServer/Tests | ssh -i "$WINDOWS_KEY" -o IdentitiesOnly=yes -o BatchMode=yes "$WINDOWS_HOST" \
 	'(if exist C:\b\server rmdir /s /q C:\b\server) & mkdir C:\b\server & tar xf - -C C:\b\server'
 "$here/windows-bash.sh" "$revision" "$@" <<'P'
 revision=$1; shift

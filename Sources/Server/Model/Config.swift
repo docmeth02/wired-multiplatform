@@ -40,12 +40,42 @@ final class WCConfig: WCTextFile {
 		readValues()
 	}
 
+	/// Reads a line as wi_settings_read_file() in libwired does: a restore relies on it that the server uses nothing else. `nil` for a
+	/// line that is no setting. A character that is combined with another one must not hide it, so this looks at each by itself.
 	private static func parts(of line: String) -> (key: String, value: String)? {
-		guard !line.hasPrefix("#"), let equals = line.firstIndex(of: "=") else { return nil }
+		let scalars = line.unicodeScalars
 
-		return (line[..<equals].trimmingCharacters(in: .whitespaces).lowercased(),
-			line[line.index(after: equals)...].trimmingCharacters(in: .whitespacesAndNewlines))
+		guard let equals = scalars.firstIndex(of: "=") else { return nil }
+
+		let key = trimmed(scalars[..<equals])
+
+		if key.unicodeScalars.first == "#" { return nil }
+
+		var value = scalars[scalars.index(after: equals)...]
+
+		// The server only takes one away, and on Windows WCTextFile has done so.
+		#if !os(Windows)
+		if value.last == "\r" { value.removeLast() }
+		#endif
+
+		// Some other characters would become letters.
+		return (key.unicodeScalars.allSatisfy(\.isASCII) ? key.lowercased() : key, trimmed(value))
 	}
+
+	/// Without what the server takes for white space.
+	private static func trimmed(_ text: Substring.UnicodeScalarView) -> String {
+		func isSpace(_ scalar: Unicode.Scalar) -> Bool { scalar == " " || scalar == "\t" || scalar == "\n" }
+
+		let start = text.drop(while: isSpace)
+
+		return String(String.UnicodeScalarView(start.reversed().drop(while: isSpace).reversed()))
+	}
+
+	static func key(ofLine line: String) -> String! { parts(of: line)?.key }
+	static func value(ofLine line: String) -> String! { parts(of: line)?.value }
+
+	/// Those in the file.
+	func keys() -> [Any]! { Array(values.keys) }
 
 	private func readValues() {
 		values = [:]

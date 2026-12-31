@@ -31,11 +31,91 @@ final class AlertPrompter: Prompter {
 	func announceTakeover(from application: String) {}
 	func report(_ copy: OtherCopy) {}
 
-	/// Nor these, see ServerReset.swift.
-	func newPassword(forAdministrator name: String) -> String? { nil }
-	func announceReset(replaced urls: [URL]) {}
-	func announceRecovery(unused urls: [URL], isRunning: Bool) {}
-	func triesAgain(after error: any Error) -> Bool { false }
+	func announceReset(replaced urls: [URL]) {
+		tell(String(localized: "The reset is finished"), String(localized: "What was replaced is here:\n\(Self.paths(of: urls))"), of: urls)
+	}
+
+	func announceRestore(replaced urls: [URL], filesPath: String) {
+		tell(String(localized: "The server is restored"), [
+			String(localized: "All users log in with the password that they had at the time of the backup."),
+			String(localized: "Shared folder: \((filesPath as NSString).abbreviatingWithTildeInPath)"),
+			String(localized: "What was replaced is here:\n\(Self.paths(of: urls))"),
+		].joined(separator: "\n\n"), of: urls)
+	}
+
+	func announceBackup(_ outcome: ServerBackup.Outcome) {
+		let leftOut = String(localized: "Shared files that are not in it, because they are links or aliases, can’t be read or have names that begin with “._”: \(outcome.leftOut.formatted())")
+
+		tell(String(localized: "The backup is finished"), ([Self.paths(of: [outcome.url])] + (outcome.leftOut > 0 ? [leftOut] : [])
+			+ [String(localized: "Keep it in a safe place: it has the password hashes of all accounts and the private key of the server.")])
+			.joined(separator: "\n\n"), of: [outcome.url])
+	}
+
+	func announceRecovery(unused urls: [URL], isRunning: Bool, isRestore: Bool) {
+		let explanation = String(localized: "The application or the Mac stopped before it was finished. The files were put back, and everything is as it was before.")
+		let unused = String(localized: "What the server wrote meanwhile is not used, but still here:\n\(Self.paths(of: urls))")
+		let state = isRunning ? String(localized: "The server is running.") : String(localized: "The server is not running.")
+
+		tell(isRestore ? String(localized: "Restoring the server was interrupted") : String(localized: "A reset of the server was interrupted"),
+			([explanation + " " + state] + (urls.isEmpty ? [] : [unused])).joined(separator: "\n\n"), of: urls)
+	}
+
+	private static func paths(of urls: [URL]) -> String {
+		urls.map { ($0.path as NSString).abbreviatingWithTildeInPath }.joined(separator: "\n")
+	}
+
+	/// And shows the first of them if the user wants to.
+	private func tell(_ title: String, _ text: String, of urls: [URL]) {
+		guard let url = urls.first else { return tell(title, text) }
+
+		if Self.asking({ wired_dialog_ask(title, text, String(localized: "Show in Finder"), String(localized: "OK"), false, false) }) {
+			url.showInFileManager()
+		}
+	}
+
+	func triesAgain(after error: any Error) -> Bool {
+		let error = error as NSError
+
+		return Self.asking {
+			wired_dialog_ask(error.localizedDescription, error.localizedRecoverySuggestion ?? "", String(localized: "Try Again"), String(localized: "Quit"), false, true)
+		}
+	}
+
+	/// The section for backups has the options, as the dialogs of the system have no place for them.
+	func placeForBackup(named name: String, sizeOfFiles: @escaping @Sendable () throws -> UInt64) async -> BackupPlace? {
+		guard let folder = Self.chooseBackupFolder() else { return nil }
+
+		BackupChoices.folder = folder
+
+		return BackupPlace(url: folder.appending(path: BackupChoices.usableName(name)), includesFiles: BackupChoices.includesFiles)
+	}
+
+	/// A backup is an ordinary folder here.
+	func backupToRestore() async -> URL? {
+		let url = Self.chooseBackupFolder()
+
+		BackupChoices.folder = url?.deletingLastPathComponent() ?? BackupChoices.folder
+
+		return url
+	}
+
+	private static func chooseBackupFolder() -> URL? {
+		let panel = NSOpenPanel()
+
+		panel.canChooseDirectories = true
+		panel.canChooseFiles = false
+		panel.directoryURL = BackupChoices.folder
+
+		return path(in: panel).map { URL(filePath: $0) }
+	}
+
+	fileprivate static func path(in panel: NSSavePanel) -> String? {
+		guard let path = asking({ wired_dialog_choose_path(panel.kind, panel.directoryURL?.path, panel.nameFieldStringValue) }) else { return nil }
+
+		defer { free(path) }
+
+		return String(cString: path)
+	}
 
 	func show(_ error: any Error) {
 		let error = error as NSError
@@ -47,9 +127,17 @@ final class AlertPrompter: Prompter {
 		_ = Self.asking { wired_dialog_ask(title, text, String(localized: "OK"), nil, false, false) }
 	}
 
-	/// Asks twice, until both are the same.
 	func password(forAdministrator name: String) -> String? {
-		var text = String(localized: "The account “\(name)” can administer the server and has no password. The server does not start until you set one.")
+		password(String(localized: "The account “\(name)” can administer the server and has no password. The server does not start until you set one."))
+	}
+
+	func newPassword(forAdministrator name: String) -> String? {
+		password(String(localized: "The account “\(name)” gets this password. The reset begins when you set it."))
+	}
+
+	/// Asks twice, until both are the same.
+	private func password(_ explanation: String) -> String? {
+		var text = explanation
 
 		while let (password, repeated) = passwords(text) {
 			if password.isEmpty {
@@ -134,7 +222,20 @@ private struct Texts {
 			action = String(localized: "Delete")
 			alternative = String(localized: "Cancel")
 			isDangerous = true
-		case .reset: preconditionFailure("The pages offer no reset")
+		case .reset(let kind, let contents):
+			title = kind.question
+			text = [kind.list(of: contents), kind.explanation(for: contents), String(localized: "Nothing is deleted: what is replaced goes to a folder with the date. The shared files are not touched. A running server is restarted, which disconnects all users.")]
+				.joined(separator: "\n\n")
+			action = kind == .settings ? String(localized: "Restore") : String(localized: "Reset")
+			alternative = String(localized: "Cancel")
+			isDangerous = true
+		case .restore(let contents):
+			title = String(localized: "Do you want to restore “\(contents.name)” from this backup?")
+			text = [contents.list, contents.effects, String(localized: "All of this replaces what the server has now. Nothing is deleted: what is replaced goes to a folder with the date. Shared files that are there already stay. A running server is restarted, which disconnects all users.")]
+				.joined(separator: "\n\n")
+			action = String(localized: "Restore Server")
+			alternative = String(localized: "Cancel")
+			isDangerous = true
 		}
 	}
 }
@@ -159,9 +260,7 @@ final class NSOpenPanel: NSSavePanel {
 
 @MainActor
 func choose(_ panel: NSSavePanel, then use: @escaping (URL) -> Void) {
-	guard let path = AlertPrompter.asking({ wired_dialog_choose_path(panel.kind, panel.directoryURL?.path, panel.nameFieldStringValue) }) else { return }
-
-	defer { free(path) }
-
-	use(URL(filePath: String(cString: path)))
+	if let path = AlertPrompter.path(in: panel) {
+		use(URL(filePath: path))
+	}
 }

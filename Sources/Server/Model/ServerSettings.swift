@@ -25,7 +25,8 @@ final class WCSettings {
 		var LogFileLines: Int32?
 	}
 
-	private static let file = "settings.plist"
+	static func path() -> String! { WCExpandWiredPath("settings.plist") }
+
 	nonisolated(unsafe) private static let settings = WCSettings()
 
 	private let lock = NSLock()
@@ -43,7 +44,7 @@ final class WCSettings {
 
 	/// Reads the file again, for another data folder in the same process.
 	func reload() {
-		let new = (try? StoredFile.read(WCExpandWiredPath(Self.file))).flatMap { try? PropertyListDecoder().decode(Values.self, from: $0) }
+		let new = (try? StoredFile.read(Self.path())).flatMap { try? PropertyListDecoder().decode(Values.self, from: $0) }
 
 		lock.withLock { values = new ?? Values() }
 	}
@@ -70,7 +71,7 @@ final class WCSettings {
 		let encoder = PropertyListEncoder()
 
 		encoder.outputFormat = .xml
-		try StoredFile.replace(WCExpandWiredPath(Self.file), with: encoder.encode(new))
+		try StoredFile.replace(Self.path(), with: encoder.encode(new))
 		lock.withLock { values = new }
 	}
 }

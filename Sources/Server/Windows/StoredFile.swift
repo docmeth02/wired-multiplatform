@@ -26,7 +26,7 @@ enum StoredFile {
 	}()
 
 	/// The server doesn't change to another user on Windows.
-	static let owner: [String: String] = [:]
+	static let owner = ["user": "", "group": ""]
 
 	static func isAbsolute(_ path: String) -> Bool {
 		path.contains(/^[A-Za-z]:(\/|$)/)

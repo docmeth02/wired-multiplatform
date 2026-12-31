@@ -2,6 +2,8 @@ import Foundation
 
 let WCErrorDomain = "com.zanka.WiredServer"
 
+func WCErrorWithDescription(_ description: String, _ reason: String) -> NSError { serverError(description, reason) }
+
 func serverError(_ description: String, _ reason: String) -> NSError {
 	NSError(domain: WCErrorDomain, code: 0, userInfo: [NSLocalizedDescriptionKey: description, NSLocalizedRecoverySuggestionErrorKey: reason])
 }

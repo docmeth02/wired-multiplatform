@@ -138,16 +138,17 @@ if onlyCore {
 
 if isServer {
 	// The model of the Mac app with counterparts of its classes in Objective-C, and its tests.
-	let models = ["AccountsModel", "ConfigModel", "Prompter", "ServerModel", "StatusModel"].map { "wired/WiredServer/Model/\($0).swift" }
+	let models = ["AccountsModel", "Backup", "BackupAccounts", "BackupReader", "BackupSettings", "ConfigModel", "FileError", "FileExchange", "Prompter", "RestorePlan",
+		"ServerBackup", "ServerDatabase", "ServerFiles", "ServerModel", "ServerModel+Backup", "ServerReset", "ServerRestore", "SharedFiles", "SharedFolders", "StatusModel"].map { "wired/WiredServer/Model/\($0).swift" }
 	let portable = ["Sources/Portable/Formats.swift", "Sources/Portable/PictureFormats.swift", "Sources/Portable/Localization.swift", "wired/WiredMac/Files/ImageCoding.swift",
 		"wired/WiredMac/Link/BlockingWork.swift", "wired/WiredMac/Model/ArrayByID.swift", "wired/WiredMac/Model/Icon.swift", "Sources/Portable/AppLanguage.swift", system + "/Environment.swift"]
 	#if os(Windows)
 	let folder = "Sources/Server/Windows"
 	let linked: [LinkerSetting] = [.unsafeFlags(["-L\(build)/libwired"])]
-		+ ["wired", "advapi32", "gdi32", "iphlpapi", "ole32", "shell32", "user32", "windowscodecs", "ws2_32"].map { .linkedLibrary($0) }
+		+ ["wired", "advapi32", "gdi32", "iphlpapi", "ole32", "shell32", "user32", "windowscodecs", "winsqlite3", "ws2_32"].map { .linkedLibrary($0) }
 	#else
 	let folder = "Sources/Server/Linux"
-	let linked: [LinkerSetting] = []
+	let linked: [LinkerSetting] = [.linkedLibrary("sqlite3")]
 	#endif
 
 	products = []
@@ -158,9 +159,10 @@ if isServer {
 		.target(name: "WiredFoundation", path: "Sources/Modules/WiredFoundation"),
 		.target(name: "CryptoKit", dependencies: [.product(name: "Crypto", package: "swift-crypto")], path: "Sources/Modules/CryptoKit"),
 		.systemLibrary(name: "CServer", path: "Sources/CServer"),
+		.systemLibrary(name: "SQLite3", path: "Sources/CSQLite"),
 		.target(name: "CRights", path: "Sources/CRights"),
-		services[1],
-		.target(name: "WiredServerKit", dependencies: ["AppKit", "CryptoKit", "ImageIO", "WiredServerModel", "WiredFoundation", "CRights", "CServer", "CPictures",
+		services[1], services[2],
+		.target(name: "WiredServerKit", dependencies: ["AppKit", "CryptoKit", "ImageIO", "WiredServerModel", "WiredFoundation", "CRights", "CServer", "SQLite3", "CPictures",
 			.product(name: "CryptoExtras", package: "swift-crypto")] + small, path: ".",
 			exclude: others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Files", "Link", "Model"])
 				+ others(in: "wired/WiredServer", than: ["Model", "Views"]) + ["Sources/Texts", "Sources/Server/Texts"],
@@ -168,19 +170,19 @@ if isServer {
 	]
 
 	if exists("tests/WiredServerTests") {
-		targets.append(.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel", "CryptoKit",
+		targets.append(.testTarget(name: "WiredServerTests", dependencies: ["WiredServerKit", "WiredServerModel", "CServer", "CryptoKit",
 			.product(name: "CryptoExtras", package: "swift-crypto")], path: "tests/WiredServerTests"))
 	}
 
 	if !onlyCore {
-		let pages = ["AccountsView", "AdvancedPage", "GeneralPage", "MainView", "OverviewView", "RightsView"].map { "wired/WiredServer/Views/\($0).swift" }
+		let pages = ["AccountsView", "AdvancedPage", "GeneralPage", "MainView", "OverviewView", "ResetSection", "RightsView"].map { "wired/WiredServer/Views/\($0).swift" }
 			+ ["AccountParts", "LabeledField", "SettingsControls"].map { "wired/WiredMac/Views/\($0).swift" }
-		let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "ImageIO", "WiredServerModel", "WiredFoundation", "CRights", "CServer", "CPictures", "CDialogs",
+		let modules: [Target.Dependency] = ["AppKit", "CryptoKit", "ImageIO", "WiredServerModel", "WiredFoundation", "CRights", "CServer", "SQLite3", "CPictures", "CFileManager", "CDialogs",
 			.product(name: "CryptoExtras", package: "swift-crypto")] + small + fromTepUI(["TepUI", backend, "SwiftUI", "Charts", "CoreTransferable"])
 		let left = others(in: "wired", than: ["WiredMac", "WiredServer"]) + others(in: "wired/WiredMac", than: ["Files", "Link", "Model", "Views"])
 			+ others(in: "wired/WiredServer", than: ["Model", "Views", "Localizable.xcstrings"]) + ["Sources/Texts", "Sources/Portable/Localization.swift"]
 		let sources = models + portable.filter { !$0.hasSuffix("Localization.swift") } + pages
-			+ ["Sources/Window/AvatarView.swift", "Sources/Window/LanguageSection.swift", "Sources/Server/Model", "Sources/Server/Window", folder]
+			+ ["Sources/Window/AvatarView.swift", "Sources/Window/LanguageSection.swift", "Sources/Window/ShowInFileManager.swift", "Sources/Server/Model", "Sources/Server/Window", folder]
 		let settings = observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])]
 
 		// Core and views are one module here too, in place of those for the tests.

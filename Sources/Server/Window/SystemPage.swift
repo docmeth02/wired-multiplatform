@@ -1,13 +1,13 @@
 import SwiftUI
 import WiredServerModel
 
-/// Starting at login, the data folder, further folders, the log and old clients.
+/// Starting at login, the data folder, further folders, the log, old clients, backups and resets.
 struct SystemPage: View {
 	let model: ServerModel
 	@Bindable var config: ConfigModel
 
 	@State private var keepsAwake = KeepAwake.isOn
-	@State private var folders = SharedFolders()
+	@State private var folders = FurtherFolders()
 
 	var body: some View {
 		Form {
@@ -69,6 +69,9 @@ struct SystemPage: View {
 				SettingsToggle("Let old clients connect (TLS 1.0 and 1.1)", isOn: $config.allowsLegacyTLS)
 				SettingsNote("For clients that know nothing newer, such as those from 2011. Their encryption is outdated and they don't check the certificate, so somebody between client and server can steal logins, also those of administrators, and then control the server. Use it only for people who can't use a newer client.")
 			}
+
+			BackupSection(model: model)
+			ResetSection(model: model)
 		}
 		.formStyle(.grouped)
 		.disabled(!config.isRead)
