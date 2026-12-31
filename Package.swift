@@ -54,11 +54,11 @@ let headers: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-I\(Context.packageDirecto
 // Everything else is in the DLL.
 let libraryNames = ["wired", "advapi32", "ole32", "shell32", "windowscodecs"]
 let services: [Target] = [
-	.systemLibrary(name: "CPasswords", path: "Sources/CPasswords"),
 	.systemLibrary(name: "CPictures", path: "Sources/CPictures"),
 	.systemLibrary(name: "CFileManager", path: "Sources/CFileManager"),
 ]
 let dialogs = Target.target(name: "CDialogs", path: "Sources/CDialogs/windows")
+let passwords = Target.systemLibrary(name: "CPasswords", path: "Sources/CPasswords")
 #else
 let system = "Sources/Linux"
 let systemOnly = ["Sources/Windows"]
@@ -66,11 +66,11 @@ let headers: [SwiftSetting] = [.unsafeFlags(["-I\(build)/libwired/include", "-I\
 	"-DWI_RSA", "-DWI_DIGESTS", "-DWI_CIPHERS"].flatMap { ["-Xcc", $0] })]
 let libraryNames = ["wired", "ssl", "crypto", "xml2", "sqlite3", "z", "unistring", "tinfo"]
 let services: [Target] = [
-	.systemLibrary(name: "CPasswords", path: "Sources/CPasswords", pkgConfig: "libsecret-1", providers: [.apt(["libsecret-1-dev"])]),
 	.systemLibrary(name: "CPictures", path: "Sources/CPictures", pkgConfig: "gdk-pixbuf-2.0", providers: [.apt(["libgdk-pixbuf-2.0-dev"])]),
 	.systemLibrary(name: "CFileManager", path: "Sources/CFileManager", pkgConfig: "gio-2.0", providers: [.apt(["libglib2.0-dev"])]),
 ]
 let dialogs = Target.systemLibrary(name: "CDialogs", path: "Sources/CDialogs", pkgConfig: "libadwaita-1", providers: [.apt(["libadwaita-1-dev"])])
+let passwords = Target.systemLibrary(name: "CPasswords", path: "Sources/CPasswords", pkgConfig: "libsecret-1", providers: [.apt(["libsecret-1-dev"])])
 #endif
 
 /// Off Apple's systems Foundation doesn't bring these along.
@@ -103,7 +103,7 @@ let backend = "TepWinUI"
 let backend = "TepGTK"
 #endif
 
-let own: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords", "CPictures", "CFileManager", "ImageIO", "Network"]
+let own: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPictures", "CFileManager", "ImageIO", "Network"]
 
 /// Most of the model is internal, and others need more of it: the module that starts the window, and packages that build on this one.
 let openModule: [SwiftSetting] = [.unsafeFlags(["-enable-testing"])]
@@ -114,13 +114,8 @@ if onlyCore {
 		exclude: macOnly + unused + systemOnly + ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"],
 		sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation + openModule,
 		linkerSettings: libraries))
-
-	// The tests are not part of the repository.
-	if exists("Sources/WiredProbe") {
-		targets.append(.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers))
-	}
 } else {
-	let modules = own + ["CDialogs"] + small + fromTepUI(["TepUI", backend, "SwiftUI", "CoreTransferable", "UserNotifications"])
+	let modules = own + ["CDialogs", "CPasswords"] + small + fromTepUI(["TepUI", backend, "SwiftUI", "CoreTransferable", "UserNotifications"])
 	// TepUI has the localization itself.
 	let withoutLocalization = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
 	let texts = ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"]
@@ -129,6 +124,7 @@ if onlyCore {
 
 	targets += [
 		dialogs,
+		passwords,
 		.target(name: "WiredCore", dependencies: modules, path: ".", exclude: withoutLocalization + texts, sources: sources,
 			swiftSettings: settings + openModule, linkerSettings: libraries),
 	]
@@ -144,6 +140,11 @@ if onlyCore {
 		exclude: withoutLocalization, sources: ["Sources/Start"], resources: [.copy("wired/WiredMac/Localizable.xcstrings")] + ["de", "en", "fr", "it", "ja"].map { .copy("Sources/Texts/\($0).lproj") },
 		swiftSettings: settings))
 	#endif
+}
+
+// The tests are not part of the repository.
+if exists("Sources/WiredProbe") {
+	targets.append(.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers + (onlyCore ? [] : [.define("WIRED_WINDOW")])))
 }
 
 if isServer {
