@@ -124,9 +124,12 @@ static inline HANDLE wired_open_handle(const char *path, DWORD access) {
 	HANDLE	file = INVALID_HANDLE_VALUE;
 
 	if(wide) {
-		length = GetFinalPathNameByHandleW((HANDLE) _get_osfhandle(fd), wide, length + 1, 0);
+		DWORD	size = length + 1;
 
-		if(length > 0)
+		length = GetFinalPathNameByHandleW((HANDLE) _get_osfhandle(fd), wide, size, 0);
+
+		/* It is longer if somebody has renamed a folder meanwhile. */
+		if(length > 0 && length < size)
 			file = CreateFileW(wide, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
 				FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
 	}

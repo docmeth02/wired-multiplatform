@@ -108,15 +108,18 @@ final class AlertPrompter: Prompter {
 
 		guard let path = Self.path(in: panel) else { return nil }
 
-		// The server takes none on another computer in Windows, and neither do the calls for its files.
-		guard (try? Files.realPath(path)) != nil else {
+		let url = URL(filePath: path)
+
+		// The server takes none on another computer in Windows, and neither do the calls for its files. They need the path of the URL,
+		// as the one of the dialog has backslashes there.
+		guard (try? Files.realPath(url.path)) != nil else {
 			tell(String(localized: "“\(path)” can’t be used"),
 				String(localized: "Choose a folder on a drive of this computer. A backup can be copied to and from another computer like any other folder."))
 
 			return nil
 		}
 
-		return URL(filePath: path)
+		return url
 	}
 
 	fileprivate static func path(in panel: NSSavePanel) -> String? {
