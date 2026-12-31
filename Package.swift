@@ -7,7 +7,7 @@ import PackageDescription
 // WIRED_BUILD is a build folder of CMake with libwired in it, and TEPUI the folder of a checkout of TepUI. Core and views are one
 // module, as on the Mac, and what starts them is another one. With WIRED_CORE, there is only the core, as a library without a window.
 let environment = ProcessInfo.processInfo.environment
-let build = environment["WIRED_BUILD"] ?? "build"
+let build = environment["WIRED_BUILD"] ?? Context.packageDirectory + "/build"
 let tepUI = environment["TEPUI"] ?? "../TepUI"
 let onlyCore = environment["WIRED_CORE"] != nil
 /// Which application: "client", or "server" for the one that runs a server.

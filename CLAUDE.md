@@ -79,7 +79,7 @@ The client finds newer versions through the releases of this repository.
 
 ## Building
 
-A checkout of TepUI, branch `wired` of our fork, belongs beside this one; `TEPUI` is its folder. With `WIRED_CORE=1`, the package offers the library `WiredCore` without a window, for tests and for others who need the client's model. `WIRED_PROGRAM=server` chooses the server app.
+A checkout of TepUI, branch `wired` of our fork, belongs beside this one; `TEPUI` is its folder. With `WIRED_CORE=1`, the package offers the library `WiredCore` without a window, for tests and for others who need the client's model. They add this folder by its path, with its submodule, as SwiftPM doesn't allow the compiler flags in packages that it fetches itself, and give `WIRED_BUILD` and `TEPUI` as absolute paths. `WIRED_PROGRAM=server` chooses the server app.
 
 On Linux the packages of the `Dockerfile` are needed:
 
