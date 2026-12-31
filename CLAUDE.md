@@ -65,6 +65,7 @@ The client finds newer versions through the releases of this repository.
 | Folder | What |
 |---|---|
 | `wired` | Submodule, not changed here |
+| `Sources/Start` | What starts the client. Everything else of it is the library `WiredCore`, which it imports with `@testable` |
 | `Sources/Window` | The client: what the Mac app has in AppKit |
 | `Sources/Server`, `Sources/ServerAgent` | The server app, and its helper in C |
 | `Sources/Portable` | Counterparts of the files that only wrap macOS |
@@ -78,7 +79,7 @@ The client finds newer versions through the releases of this repository.
 
 ## Building
 
-A checkout of TepUI, branch `wired` of our fork, belongs beside this one; `TEPUI` is its folder. With `WIRED_CORE=1` only what has no window is built, for tests. `WIRED_PROGRAM=server` chooses the server app.
+A checkout of TepUI, branch `wired` of our fork, belongs beside this one; `TEPUI` is its folder. With `WIRED_CORE=1`, the package offers the library `WiredCore` without a window, for tests and for others who need the client's model. `WIRED_PROGRAM=server` chooses the server app.
 
 On Linux the packages of the `Dockerfile` are needed:
 

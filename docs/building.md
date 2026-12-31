@@ -38,6 +38,7 @@ WINDOWS_KEY=<file with the SSH key>
 | Folder | What |
 |---|---|
 | `wired` | The sources of the Mac apps, `libwired` and the server, as a submodule |
+| `Sources/Start` | What starts the client |
 | `Sources/Window` | The client, where the Mac app uses AppKit |
 | `Sources/Server`, `Sources/ServerAgent` | The server app and its helper |
 | `Sources/Portable` | What replaces services of macOS on both systems |

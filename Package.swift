@@ -5,7 +5,7 @@ import PackageDescription
 
 // The sources of the Mac client come from the submodule in wired/ and are not changed here.
 // WIRED_BUILD is a build folder of CMake with libwired in it, and TEPUI the folder of a checkout of TepUI. Core and views are one
-// module, as on the Mac. With WIRED_CORE, only the core is built, for tests without a window.
+// module, as on the Mac, and what starts them is another one. With WIRED_CORE, there is only the core, as a library without a window.
 let environment = ProcessInfo.processInfo.environment
 let build = environment["WIRED_BUILD"] ?? "build"
 let tepUI = environment["TEPUI"] ?? "../TepUI"
@@ -50,7 +50,7 @@ let unused = others(in: "wired", than: ["WiredMac"])
 let system = "Sources/Windows"
 let systemOnly = ["Sources/Linux", "wired/WiredMac/Model/ShellCommand.swift", "wired/WiredMac/Files/DownloadLocation.swift",
 	"wired/WiredMac/Model/ReservedPaths.swift"]
-let headers: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-Iwired/libwired/windows"])]
+let headers: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-I\(Context.packageDirectory)/wired/libwired/windows"])]
 // Everything else is in the DLL.
 let libraryNames = ["wired", "advapi32", "ole32", "shell32", "windowscodecs"]
 let services: [Target] = [
@@ -62,7 +62,7 @@ let dialogs = Target.target(name: "CDialogs", path: "Sources/CDialogs/windows")
 #else
 let system = "Sources/Linux"
 let systemOnly = ["Sources/Windows"]
-let headers: [SwiftSetting] = [.unsafeFlags(["-I\(build)/libwired/include", "-Iwired/libwired", "-DWI_SSL", "-DWI_PTHREADS",
+let headers: [SwiftSetting] = [.unsafeFlags(["-I\(build)/libwired/include", "-I\(Context.packageDirectory)/wired/libwired", "-DWI_SSL", "-DWI_PTHREADS",
 	"-DWI_RSA", "-DWI_DIGESTS", "-DWI_CIPHERS"].flatMap { ["-Xcc", $0] })]
 let libraryNames = ["wired", "ssl", "crypto", "xml2", "sqlite3", "z", "unistring", "tinfo"]
 let services: [Target] = [
@@ -105,34 +105,44 @@ let backend = "TepGTK"
 
 let own: [Target.Dependency] = ["AppKit", "CryptoKit", "CWired", "CPasswords", "CPictures", "CFileManager", "ImageIO", "Network"]
 
+/// Most of the model is internal, and others need more of it: the module that starts the window, and packages that build on this one.
+let openModule: [SwiftSetting] = [.unsafeFlags(["-enable-testing"])]
+
 if onlyCore {
+	products.append(.library(name: "WiredCore", targets: ["WiredCore"]))
 	targets.append(.target(name: "WiredCore", dependencies: own + small, path: ".",
 		exclude: macOnly + unused + systemOnly + ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"],
-		sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation))
+		sources: shared + ["wired/WiredMac/Views/Descriptions.swift", "Sources/Portable", system], swiftSettings: headers + observation + openModule,
+		linkerSettings: libraries))
 
 	// The tests are not part of the repository.
 	if exists("Sources/WiredProbe") {
-		targets.append(.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers, linkerSettings: libraries))
+		targets.append(.executableTarget(name: "WiredProbe", dependencies: ["WiredCore"], swiftSettings: headers))
 	}
 } else {
 	let modules = own + ["CDialogs"] + small + fromTepUI(["TepUI", backend, "SwiftUI", "CoreTransferable", "UserNotifications"])
 	// TepUI has the localization itself.
 	let withoutLocalization = macOnly + unused + systemOnly + ["Sources/Portable/Localization.swift"]
+	let texts = ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"]
 	let sources = shared + views + ["Sources/Portable", system, "Sources/Window"]
 	let settings = headers + observation + [.define("WIRED_WINDOW"), .unsafeFlags(["-parse-as-library"])]
 
-	targets.append(dialogs)
+	targets += [
+		dialogs,
+		.target(name: "WiredCore", dependencies: modules, path: ".", exclude: withoutLocalization + texts, sources: sources,
+			swiftSettings: settings + openModule, linkerSettings: libraries),
+	]
+
+	let start = ["WiredCore"] + modules
 
 	#if os(Windows)
 	// The launcher of TepUI has the window and loads this as a DLL. The catalogue of texts belongs next to it.
 	products.append(.library(name: "WiredWindow", type: .dynamic, targets: ["WiredWindow"]))
-	targets.append(.target(name: "WiredWindow", dependencies: modules, path: ".",
-		exclude: withoutLocalization + ["wired/WiredMac/Localizable.xcstrings", "Sources/Texts"], sources: sources,
-		swiftSettings: settings, linkerSettings: libraries))
+	targets.append(.target(name: "WiredWindow", dependencies: start, path: "Sources/Start", swiftSettings: settings))
 	#else
-	targets.append(.executableTarget(name: "WiredWindow", dependencies: modules, path: ".",
-		exclude: withoutLocalization, sources: sources, resources: [.copy("wired/WiredMac/Localizable.xcstrings")] + ["de", "en", "fr", "it", "ja"].map { .copy("Sources/Texts/\($0).lproj") },
-		swiftSettings: settings, linkerSettings: libraries))
+	targets.append(.executableTarget(name: "WiredWindow", dependencies: start, path: ".",
+		exclude: withoutLocalization, sources: ["Sources/Start"], resources: [.copy("wired/WiredMac/Localizable.xcstrings")] + ["de", "en", "fr", "it", "ja"].map { .copy("Sources/Texts/\($0).lproj") },
+		swiftSettings: settings))
 	#endif
 }
 

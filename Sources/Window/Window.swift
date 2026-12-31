@@ -34,6 +34,23 @@ struct StartConnection {
 	let login: String
 	let password: String
 	let page: String
+
+	/// For tests. On Windows, the launcher takes the arguments.
+	static let given: StartConnection? = {
+		#if os(Windows)
+		let environment = ProcessInfo.processInfo.environment
+
+		return environment["WIRED_ADDRESS"].map { address in
+			StartConnection(address: address, login: environment["WIRED_LOGIN"] ?? "", password: environment["WIRED_PASSWORD"] ?? "",
+				page: environment["WIRED_PAGE"] ?? "")
+		}
+		#else
+		let arguments = CommandLine.arguments
+
+		return arguments.count > 3 ? StartConnection(address: arguments[1], login: arguments[2], password: arguments[3],
+			page: arguments.count > 4 ? arguments[4] : "") : nil
+		#endif
+	}()
 }
 
 @MainActor
