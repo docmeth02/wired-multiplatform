@@ -115,12 +115,26 @@ static inline int wired_open_for_reading(const char *path) {
 	return wi_windows_open(path, _O_RDONLY | _O_BINARY | _O_NOINHERIT);
 }
 
+/* The path has a slash before the drive. Only libwired knows what a name such as "a:b" is on the disk, but it can't open a folder to
+   change it. */
 static inline HANDLE wired_open_handle(const char *path, DWORD access) {
-	wchar_t	*wide = wired_wide(path);
-	HANDLE	file = wide ? CreateFileW(wide, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
-		FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL) : INVALID_HANDLE_VALUE;
+	int		fd = wired_open_without_links(path);
+	DWORD	length = fd >= 0 ? GetFinalPathNameByHandleW((HANDLE) _get_osfhandle(fd), NULL, 0, 0) : 0;
+	wchar_t	*wide = length > 0 ? (wchar_t *) malloc((length + 1) * sizeof(wchar_t)) : NULL;
+	HANDLE	file = INVALID_HANDLE_VALUE;
+
+	if(wide) {
+		length = GetFinalPathNameByHandleW((HANDLE) _get_osfhandle(fd), wide, length + 1, 0);
+
+		if(length > 0)
+			file = CreateFileW(wide, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+				FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+	}
 
 	free(wide);
+
+	if(fd >= 0)
+		_close(fd);
 
 	return file;
 }

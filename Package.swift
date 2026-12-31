@@ -202,7 +202,7 @@ if isServer {
 			.executableTarget(name: "WiredServerWindow", dependencies: modules, path: ".", exclude: left, sources: sources,
 				resources: [.copy("wired/WiredServer/Localizable.xcstrings"), .copy("packages/com.zanka.WiredClassicServer.png")]
 					+ ["de", "en", "fr", "it", "ja"].map { .copy("Sources/Server/Texts/\($0).lproj") },
-				swiftSettings: settings),
+				swiftSettings: settings, linkerSettings: linked),
 		]
 		#endif
 	}

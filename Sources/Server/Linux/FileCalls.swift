@@ -130,7 +130,7 @@ enum FileCalls {
 	/// permissions, or attributes of the user.
 	static func setAttributes(of target: Int32, like source: Int32, _ status: Status) {
 		wired_copy_user_attributes(source, target)
-		fchmod(target, status.mode & 0o777 | (status.kind == .folder ? 0o700 : 0o600))
+		fchmod(target, wired_mode_without_list(source, status.mode) & 0o777 | (status.kind == .folder ? 0o700 : 0o600))
 		futimens(target, status.times)
 	}
 

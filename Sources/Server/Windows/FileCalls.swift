@@ -150,7 +150,7 @@ enum FileCalls {
 	static func setAttributes(of target: Int32, like source: Int32, _ status: Status) { wired_copy_times(source, target) }
 
 	static func setAttributes(ofFolder path: String, like otherPath: String, _ status: Status) {
-		wired_copy_folder_times(otherPath, path)
+		wired_copy_folder_times("/" + otherPath, "/" + path)
 	}
 
 	// MARK: - Names

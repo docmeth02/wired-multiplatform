@@ -15,6 +15,7 @@
 #include <sys/syscall.h>
 #include <sys/time.h>
 #include <sys/un.h>
+#include <sys/stat.h>
 #include <sys/xattr.h>
 #include <unistd.h>
 
@@ -45,6 +46,36 @@ static inline void wired_copy_user_attributes(int source, int target) {
 	}
 
 	free(names);
+}
+
+/* The permissions without those of an access list, which a copy doesn't get. With such a list, those of the group are only the most
+   that anybody in it may have, and not what the group may do. */
+static inline mode_t wired_mode_without_list(int fd, mode_t mode) {
+	struct { uint16_t tag, permissions; uint32_t id; } entry;
+	ssize_t			size = fgetxattr(fd, "system.posix_acl_access", NULL, 0);
+	unsigned char	*list;
+	mode_t			group = 0;
+
+	if(size <= 0)
+		return mode;
+
+	list = (unsigned char *) malloc((size_t) size);
+
+	if(list)
+		size = fgetxattr(fd, "system.posix_acl_access", list, (size_t) size);
+
+	/* after its version, which has 4 bytes */
+	for(ssize_t i = 4; list && i + (ssize_t) sizeof(entry) <= size; i += sizeof(entry)) {
+		memcpy(&entry, list + i, sizeof(entry));
+
+		/* ACL_GROUP_OBJ */
+		if(le16toh(entry.tag) == 4)
+			group = le16toh(entry.permissions) & 7;
+	}
+
+	free(list);
+
+	return (mode & ~(mode_t) 070) | (mode & (group << 3));
 }
 
 /* Gets the line that answers a letter. Returns -1 if the agent of the data folder doesn't run. */
