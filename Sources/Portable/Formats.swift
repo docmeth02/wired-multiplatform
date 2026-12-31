@@ -35,6 +35,12 @@ final class DateFormatter: Foundation.DateFormatter {
 	}
 }
 
+extension Date {
+	func formatted(date: FormatStyle.DateStyle, time: FormatStyle.TimeStyle) -> String {
+		formatted(FormatStyle(date: date, time: time, locale: .user, timeZone: .current))
+	}
+}
+
 extension Duration {
 	func formatted<Style: FormatStyle>(_ style: Style) -> Style.FormatOutput where Style.FormatInput == Duration {
 		style.locale(.user).format(self)

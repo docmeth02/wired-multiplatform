@@ -103,7 +103,8 @@ enum FileCalls {
 		return [environment["PUBLIC"].map { Files.resolved($0.replacing("\\", with: "/")) }].compactMap { $0 } + others
 	}
 
-	static let foldersOfPrograms: Set<String> = ["appdata"]
+	/// PowerShell runs a file in its folder among the documents each time it starts.
+	static let foldersOfPrograms: Set<String> = ["appdata", "powershell", "windowspowershell"]
 
 	static var bootSession: String {
 		let session = wired_login_session()
@@ -119,7 +120,7 @@ enum FileCalls {
 
 	/// Whether no link has led there.
 	static func path(of descriptor: Int32, isAt path: String) -> Bool {
-		guard let status = status(of: descriptor), let real = realPath(path), real.lowercased() == path.lowercased(),
+		guard let status = status(of: descriptor), let real = realPath(path), real.lowercased() == Files.standardized(path).lowercased(),
 			let other = Self.status(of: path, followsLinks: false) else { return false }
 
 		return status.volume == other.volume && status.number == other.number
@@ -157,7 +158,21 @@ enum FileCalls {
 
 	static func link(_ path: String, to newPath: String) -> Bool { wi_windows_link("/" + path, "/" + newPath) == 0 }
 	static func rename(_ path: String, to newPath: String) -> Bool { wi_windows_rename("/" + path, "/" + newPath) == 0 }
-	static func renameWithoutReplacing(_ path: String, to newPath: String) -> Bool { wi_windows_rename_exclusive("/" + path, "/" + newPath) == 0 }
+
+	/// A folder can't be moved while a file in it is open, and programs that look for viruses or copy files to other computers open
+	/// each new one for a moment.
+	static func renameWithoutReplacing(_ path: String, to newPath: String) -> Bool {
+		for _ in 0..<30 {
+			if wi_windows_rename_exclusive("/" + path, "/" + newPath) == 0 { return true }
+
+			guard errno == EACCES, status(of: path, followsLinks: false)?.kind == .folder else { break }
+
+			Thread.sleep(forTimeInterval: 0.1)
+		}
+
+		return wi_windows_rename_exclusive("/" + path, "/" + newPath) == 0
+	}
+
 	static func exchange(_ path: String, with otherPath: String) -> Bool { false }
 	static func removeFolder(_ path: String) -> Bool { wi_windows_rmdir("/" + path) == 0 }
 	static func removeFile(_ path: String) -> Bool { wi_windows_unlink("/" + path) == 0 }

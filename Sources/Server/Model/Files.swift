@@ -5,7 +5,13 @@ import Foundation
 enum Files {
 	/// A link stays one: what it leads to is replaced. The end of the path may not exist.
 	static func resolved(_ path: String) -> String {
-		var folder = standardized(path), names: [String] = []
+		#if os(Windows)
+		var folder = standardized(path)
+		#else
+		// ".." after a link is the folder around what it leads to.
+		var folder = (path.hasPrefix("/") ? "/" : "") + path.split(separator: "/").joined(separator: "/")
+		#endif
+		var names: [String] = []
 
 		// Otherwise, no link in it would be resolved.
 		while !exists(folder), let parent = parent(of: folder) {
@@ -15,7 +21,7 @@ enum Files {
 
 		folder = (try? realPath(folder)) ?? folder
 
-		return names.reduce(folder) { ($0.hasSuffix("/") ? $0 : $0 + "/") + $1 }
+		return standardized(names.reduce(folder) { ($0.hasSuffix("/") ? $0 : $0 + "/") + $1 })
 	}
 
 	/// Where a link leads to in the end, also if nothing is there. Everything else is just this path.
@@ -181,7 +187,7 @@ enum Files {
 		[resolved(StoredFile.long(FileManager.default.homeDirectoryForCurrentUser.path))] + FileCalls.volumesForDocuments
 	}
 
-	/// Whether programs keep their files in a folder with this name, also if it is in one of those. Linux hides it.
+	/// Whether programs keep their files in a folder with this name, also if it is in one of those. Linux hides most of them.
 	static func isForPrograms(_ name: some StringProtocol) -> Bool { FileCalls.foldersOfPrograms.contains(name.lowercased()) }
 
 	// MARK: - Changing

@@ -83,7 +83,7 @@ final class AlertPrompter: Prompter {
 
 	/// The section for backups has the options, as the dialogs of the system have no place for them.
 	func placeForBackup(named name: String, sizeOfFiles: @escaping @Sendable () throws -> UInt64) async -> BackupPlace? {
-		guard let folder = Self.chooseBackupFolder() else { return nil }
+		guard let folder = chooseBackupFolder() else { return nil }
 
 		BackupChoices.folder = folder
 
@@ -92,21 +92,31 @@ final class AlertPrompter: Prompter {
 
 	/// A backup is an ordinary folder here.
 	func backupToRestore() async -> URL? {
-		let url = Self.chooseBackupFolder()
+		let url = chooseBackupFolder()
 
 		BackupChoices.folder = url?.deletingLastPathComponent() ?? BackupChoices.folder
 
 		return url
 	}
 
-	private static func chooseBackupFolder() -> URL? {
+	private func chooseBackupFolder() -> URL? {
 		let panel = NSOpenPanel()
 
 		panel.canChooseDirectories = true
 		panel.canChooseFiles = false
 		panel.directoryURL = BackupChoices.folder
 
-		return path(in: panel).map { URL(filePath: $0) }
+		guard let path = Self.path(in: panel) else { return nil }
+
+		// The server takes none on another computer in Windows, and neither do the calls for its files.
+		guard (try? Files.realPath(path)) != nil else {
+			tell(String(localized: "“\(path)” can’t be used"),
+				String(localized: "Choose a folder on a drive of this computer. A backup can be copied to and from another computer like any other folder."))
+
+			return nil
+		}
+
+		return URL(filePath: path)
 	}
 
 	fileprivate static func path(in panel: NSSavePanel) -> String? {

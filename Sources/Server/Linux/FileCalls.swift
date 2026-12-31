@@ -81,7 +81,8 @@ enum FileCalls {
 
 	/// Where drives are mounted. The Flatpak can only reach these as well.
 	static let volumesForDocuments = ["/media", "/run/media", "/mnt"]
-	static let foldersOfPrograms: Set<String> = []
+	/// The shell finds programs in the first one if there is one, and nobody would look for shared files in the other.
+	static let foldersOfPrograms: Set<String> = ["bin", "snap"]
 
 	static var bootSession: String {
 		((try? String(contentsOfFile: "/proc/sys/kernel/random/boot_id", encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -95,7 +96,7 @@ enum FileCalls {
 
 	/// Whether no link has led there.
 	static func path(of descriptor: Int32, isAt path: String) -> Bool {
-		(try? FileManager.default.destinationOfSymbolicLink(atPath: "/proc/self/fd/\(descriptor)")) == path
+		(try? FileManager.default.destinationOfSymbolicLink(atPath: "/proc/self/fd/\(descriptor)")) == Files.standardized(path)
 	}
 
 	static func create(_ path: String) -> Int32 {

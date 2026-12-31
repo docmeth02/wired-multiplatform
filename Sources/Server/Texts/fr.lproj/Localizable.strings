@@ -22,3 +22,5 @@
 "The application or the Mac stopped before it was finished. The files were put back, and everything is as it was before." = "L’application ou l’ordinateur s’est arrêté avant la fin. Les fichiers ont été remis en place et tout est comme avant.";
 "The server becomes the one of the backup, also on another Mac. You see what is in the backup before anything changes." = "Le serveur devient celui de la sauvegarde, même sur un autre ordinateur. Vous voyez ce qu’elle contient avant que quoi que ce soit ne change.";
 "A backup is a folder whose name ends with “.wiredbackup”." = "Une sauvegarde est un dossier dont le nom se termine par « .wiredbackup ».";
+"“%@” can’t be used" = "« %@ » ne peut pas être utilisé";
+"Choose a folder on a drive of this computer. A backup can be copied to and from another computer like any other folder." = "Choisissez un dossier sur un disque de cet ordinateur. Une sauvegarde peut être copiée vers un autre ordinateur, ou depuis celui-ci, comme tout autre dossier.";

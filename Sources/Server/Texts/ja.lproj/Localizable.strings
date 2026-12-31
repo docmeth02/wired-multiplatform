@@ -22,3 +22,5 @@
 "The application or the Mac stopped before it was finished. The files were put back, and everything is as it was before." = "完了する前にアプリケーションまたはコンピュータが停止しました。ファイルは元に戻され、すべて以前の状態です。";
 "The server becomes the one of the backup, also on another Mac. You see what is in the backup before anything changes." = "サーバはバックアップの内容に戻ります。別のコンピュータでも復元できます。変更の前に、バックアップの内容が表示されます。";
 "A backup is a folder whose name ends with “.wiredbackup”." = "バックアップは、名前が“.wiredbackup”で終わるフォルダです。";
+"“%@” can’t be used" = "“%@”は使用できません";
+"Choose a folder on a drive of this computer. A backup can be copied to and from another computer like any other folder." = "このコンピュータのドライブにあるフォルダを選択してください。バックアップは、ほかのフォルダと同じように別のコンピュータとの間でコピーできます。";
