@@ -74,18 +74,18 @@ Look after your server right in the client, from wherever you are.
 | <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/windows-server-dark.png"><img src="screenshots/windows-server-light.png" alt="Wired Classic Server on Windows with a running server"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/linux-server-accounts-dark.png"><img src="screenshots/linux-server-accounts-light.png" alt="The accounts in Wired Classic Server on Linux"></picture> |
 | **Wired Classic Server** on Windows | **Accounts and groups** on Linux |
 
-Open Wired Classic Server, set a password for the admin and start it. That's it. It runs on the PC that you already have, and goes on when you close the window. [Your own server](docs/server.md) tells you the rest, also how to let people in from outside.
+Open Wired Classic Server, set a password for the admin and start it. That's it. It runs on the PC that you already have, and goes on when you close the window. Its page "System" backs up the whole server with one button, and restores it on this computer or another one. [Your own server](docs/server.md) tells you the rest, also how to let people in from outside.
 
 For a computer without a screen there is [the server with Docker](https://github.com/docmeth02/wired/blob/main/docs/docker.md), and [the one for the terminal](https://github.com/docmeth02/wired/blob/main/docs/linux.md).
 
 ## Download
 
-**Wired Classic 2.1 preview 3**
+**Wired Classic 2.1 preview 4**
 
 | | Windows | Linux |
 |---|---|---|
-| **Wired Classic** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-2.1-preview3-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-2.1-preview3-linux.flatpak) |
-| **Wired Classic Server** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-Server-2.1-preview3-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview3/Wired-Classic-Server-2.1-preview3-linux.flatpak) |
+| **Wired Classic** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview4/Wired-Classic-2.1-preview4-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview4/Wired-Classic-2.1-preview4-linux.flatpak) |
+| **Wired Classic Server** | [ZIP file](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview4/Wired-Classic-Server-2.1-preview4-windows.zip) | [Flatpak](https://github.com/docmeth02/wired-multiplatform/releases/download/v2.1-preview4/Wired-Classic-Server-2.1-preview4-linux.flatpak) |
 
 | | Needs |
 |---|---|
@@ -109,7 +109,7 @@ Both apps speak English, German, French, Italian and Japanese, light and dark.
 | [What works and what doesn't yet](docs/compatibility.md) | Compared with the Mac, and which versions fit together |
 | [How it works](docs/how-it-works.md) | How two Mac apps run on Windows and Linux |
 | [Building it yourself](docs/building.md) | How to build, and what is in which folder |
-| [New in 2.1](https://github.com/docmeth02/wired/blob/v2.1-beta1/docs/wired-2.1.md) | All new features, what the server stores, and what changes on your server |
+| [New in 2.1](https://github.com/docmeth02/wired/blob/v2.1-beta2/docs/wired-2.1.md) | All new features, what the server stores, and what changes on your server |
 
 Found a bug or miss something? Tell me in the [issues](https://github.com/docmeth02/wired-multiplatform/issues), or right on the server.
 
