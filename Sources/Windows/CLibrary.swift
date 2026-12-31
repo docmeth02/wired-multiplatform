@@ -336,7 +336,11 @@ extension URL {
 	static var settingsFolder: URL {
 		FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 	}
-	static var downloadsDirectory: URL { FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] }
+	/// Windows doesn't name one that is missing, for example because its drive is.
+	static var downloadsDirectory: URL {
+		FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+			?? FileManager.default.homeDirectoryForCurrentUser.appending(path: "Downloads", directoryHint: .isDirectory)
+	}
 }
 
 /// The bytes are in the order of the network.
