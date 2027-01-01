@@ -252,7 +252,15 @@ struct InputField: View {
 
 	/// Pictures are never a part of the text.
 	private func pastePictures() -> Bool {
-		guard let pictureTarget, case let pictures = NSPasteboard.general.pictures, !pictures.isEmpty else { return false }
+		guard let pictureTarget else { return false }
+
+		if NSPasteboard.general.hasPictureFiles {
+			Task { pictureTarget.add(await NSPasteboard.general.pictureFiles()) }
+
+			return true
+		}
+
+		guard case let pictures = NSPasteboard.general.pictures, !pictures.isEmpty else { return false }
 
 		pictureTarget.add(pictures)
 
