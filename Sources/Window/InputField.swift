@@ -212,28 +212,31 @@ struct InputField: View {
 	private func receive(_ press: KeyPress) -> KeyPress.Result {
 		if emoji.use(press, in: formatter) { return .handled }
 
+		// On Linux, TepUI says that Control is also Command.
+		let modifiers = press.modifiers.contains(.control) ? press.modifiers.subtracting(.command) : press.modifiers
+
 		switch press.key {
-		case .return where press.modifiers.isEmpty && sendsWithReturn: _ = onKey(.send)
-		case .return where press.modifiers.isEmpty || press.modifiers == .shift && (takesLines || !sendsWithReturn): formatter.insertNewline()
-		case .return where press.modifiers == .shift: _ = onKey(.send)
-		case .return where press.modifiers == .option || press.modifiers == .control:
+		case .return where modifiers.isEmpty && sendsWithReturn: _ = onKey(.send)
+		case .return where modifiers.isEmpty || modifiers == .shift && (takesLines || !sendsWithReturn): formatter.insertNewline()
+		case .return where modifiers == .shift: _ = onKey(.send)
+		case .return where modifiers == .option || modifiers == .control:
 			if !onKey(.sendAction) {
 				formatter.insertNewline()
 			}
-		case .tab where press.modifiers.isEmpty: return !text.isEmpty && onKey(.complete) ? .handled : .ignored
+		case .tab where modifiers.isEmpty: return !text.isEmpty && onKey(.complete) ? .handled : .ignored
 		case .escape where !text.isEmpty || editedID != nil:
 			if !onKey(.clear) {
 				text = FormattedText()
 			}
-		case .upArrow where press.modifiers == .option: return onKey(.previousSent) ? .handled : .ignored
-		case .downArrow where press.modifiers == .option: return onKey(.nextSent) ? .handled : .ignored
-		case .upArrow where press.modifiers.isEmpty: return recall(.previous)
-		case .downArrow where press.modifiers.isEmpty: return recall(.next)
-		case .pageUp where press.modifiers.isEmpty: return onKey(.scroll(.pageUp)) ? .handled : .ignored
-		case .pageDown where press.modifiers.isEmpty: return onKey(.scroll(.pageDown)) ? .handled : .ignored
-		case .home where press.modifiers == .control: return onKey(.scroll(.start)) ? .handled : .ignored
-		case .end where press.modifiers == .control: return onKey(.scroll(.end)) ? .handled : .ignored
-		case "v" where press.modifiers == .control: return pastePictures() ? .handled : .ignored
+		case .upArrow where modifiers == .option: return onKey(.previousSent) ? .handled : .ignored
+		case .downArrow where modifiers == .option: return onKey(.nextSent) ? .handled : .ignored
+		case .upArrow where modifiers.isEmpty: return recall(.previous)
+		case .downArrow where modifiers.isEmpty: return recall(.next)
+		case .pageUp where modifiers.isEmpty: return onKey(.scroll(.pageUp)) ? .handled : .ignored
+		case .pageDown where modifiers.isEmpty: return onKey(.scroll(.pageDown)) ? .handled : .ignored
+		case .home where modifiers == .control: return onKey(.scroll(.start)) ? .handled : .ignored
+		case .end where modifiers == .control: return onKey(.scroll(.end)) ? .handled : .ignored
+		case "v" where modifiers == .control: return pastePictures() ? .handled : .ignored
 		default: return .ignored
 		}
 
