@@ -27,13 +27,14 @@ extension NSPasteboard {
 		return [Picture.Kind(content: data) == .gif ? .data(data, name: name) : PictureDraft.Source(copied: data, name: name, archive: nil, html: string(forType: .html))]
 	}
 
-	/// Whether files were copied that can be pictures. File managers of Linux also offer their names as text, which is pasted if they are others.
+	/// Whether files were copied that can be pictures. File managers of Linux also offer their paths as text, which is pasted if they are others.
 	var hasPictureFiles: Bool {
 		guard _hasFiles else { return false }
 
-		let names = (string(forType: .string) ?? "").split(whereSeparator: \.isNewline)
+		let paths = (string(forType: .string) ?? "").split(whereSeparator: \.isNewline)
 
-		return names.isEmpty || names.contains { String($0).hasPictureExtension }
+		// Links can be offered in the same way.
+		return paths.isEmpty || paths.contains { ($0.hasPrefix("/") || $0.hasPrefix("file:")) && String($0).hasPictureExtension }
 	}
 
 	/// They can only be read when they are pasted.

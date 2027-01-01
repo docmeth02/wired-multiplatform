@@ -258,7 +258,11 @@ struct InputField: View {
 		guard let pictureTarget else { return false }
 
 		if NSPasteboard.general.hasPictureFiles {
-			Task { pictureTarget.add(await NSPasteboard.general.pictureFiles()) }
+			Task {
+				let files = await NSPasteboard.general.pictureFiles()
+
+				pictureTarget.add(files.isEmpty ? NSPasteboard.general.pictures : files)
+			}
 
 			return true
 		}
